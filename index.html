@@ -886,6 +886,17 @@ i.c-oth { background: var(--warn); } i.c-equip { background: var(--ok); } i.c-ev
 .rep-apv.ok { color: var(--ok); } .rep-apv.due { color: var(--due); } .rep-apv.wait { color: var(--muted); }
 .rep-note { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .rep-note.top { margin: -4px 0 6px; }
+.mb-ledger { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px 10px; }
+.mb-ledger summary { cursor: pointer; padding: 8px 0; font-weight: 700; }
+.mb-ledger .lg-wrap { overflow-x: auto; }
+.mb-ledger .rep-tbl { font-size: 12.5px; }
+.mb-ledger .rep-tbl th { font-size: 10px; letter-spacing: .02em; line-height: 1.25; vertical-align: bottom; }
+.mb-ledger .rep-tbl td, .mb-ledger .rep-tbl th { padding: 6px 2px; }
+.mb-ledger .rep-tbl td:last-child { min-width: 64px; }
+.mb-ledger .rep-tbl th.r { white-space: normal; }
+.mb-ledger .rep-tbl td:last-child, .mb-ledger .rep-tbl th:last-child { padding-left: 9px; }
+.mb-ledger tr.lg-due td:last-child { color: var(--due); font-weight: 600; }
+.mb-ledger .hint { margin: 6px 0 0; }
 .tile { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px 14px; padding: 16px; align-items: start; }
 .tile-ic { grid-row: span 2; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
 .tile-ic .ic { width: 22px; height: 22px; }
@@ -2102,6 +2113,14 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     // bf: what comes from before this year (red = still owed, + = extra brought in)
     return { owed: owedSum, paid, months: om.length, due: owing > 0 ? owing : -ahead, arrears, ahead, unpaid, bf: arrears > 0 ? -arrears : cv.carryIn };
   }
+  // "Still due" split in two: earlier = unpaid before the month being collected (earlier years included),
+  // now = unpaid for that month (for a past year: unpaid in that year, earlier = from the years before it)
+  function dueSplit(m, y) {
+    const d = dueOf(m, y);
+    if (!(d.due > 0)) return { earlier: 0, now: 0, d };
+    const now = y === CY ? (isOwed(m, y, CM) ? Math.max(0, feeAt(y, CM) - coverage(m, y)[CM].covered) : 0) : y < CY ? d.unpaid : 0;
+    return { earlier: d.due - now, now, d };
+  }
   // The months the "Still due" figure counts for the viewed year, e.g. "Jan–Oct".
   function countedLabel(y) {
     if (y > CY) return "";
@@ -2913,9 +2932,30 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
         <button type="button" class="btn primary big" data-act="mbr-pay" data-id="${esc(m.id)}" data-m="${next}"${canPay ? "" : " disabled"}>${icon("pay")}${payLbl}</button>
         <div class="inrow"><button type="button" class="btn" data-act="mbr-slip" data-id="${esc(m.id)}">${icon("doc")}PDF slip</button><button type="button" class="btn" data-act="mbr-wa" data-id="${esc(m.id)}">${icon("chat")}WhatsApp slip</button></div>
       </div>
+      ${mbrLedgerHTML(m, y)}
       <div class="mb-hist"><p class="lbl2">Payments in ${y}</p>
         ${hist.length ? `<ul class="hist">${hist.map((p) => p.gone ? `<li class="is-x"><span class="h-main"><b class="num"><s>${rs(p.a)}</s></b><small>For ${MONTHS_FULL[p.k]} · cancelled${p.xb ? ` by ${esc(p.xb)}` : ""}${p.xt ? ` on ${esc(longDate(p.xt))}` : ""}${p.r ? ` · ${esc(p.r)}` : ""}</small></span><span class="tag">Cancelled</span></li>` : `<li><span class="h-main"><b class="num">${rs(p.a)}</b><small>For ${MONTHS_FULL[p.k]}${p.t ? ` · paid ${esc(longDate(p.t))}` : ""}${p.r ? ` · ${esc(p.r)}` : ""}</small></span><button type="button" class="btn sm" data-act="mbr-rc" data-id="${esc(m.id)}" data-m="${p.k}" data-k="${p.idx}"${S.canWrite ? "" : " disabled"}>Receipt</button></li>`).join("")}</ul>` : `<p class="hint">No payments recorded in ${y} yet.</p>`}
       </div>`;
+  }
+
+  // a member's account month by month: what was paid for each month, extra used from earlier, what the month got,
+  // what moved on and what is still owed (the same coverage as everywhere else)
+  function mbrLedgerHTML(m, y) {
+    const cv = coverage(m, y), st = startOf(m), first = st.y < y ? 0 : st.y > y ? 12 : st.m;
+    const ks = [];
+    for (let k = 0; k < 12; k++) if (k >= first || cv[k].cash > 0) ks.push(k);
+    while (ks.length && (() => { const k = ks[ks.length - 1], c = cv[k]; return !isOwed(m, y, k) && !c.cash && !c.covered && (y > CY || (y === CY && k > CM)); })()) ks.pop();
+    if (!ks.length) return "";
+    const rows = ks.map((k) => {
+      const c = cv[k], fee = feeAt(y, k), used = c.skip ? 0 : Math.min(c.cin, c.covered), owed = isOwed(m, y, k), left = owed ? fee - c.covered : 0;
+      const status = c.skip ? (c.off ? "Inactive" : m.removed ? "Left" : "No fee") : c.covered >= fee ? (c.cash > 0 ? "Paid ✓" : "By extra ✓") : c.covered > 0 ? `${fmt(fee - c.covered)} ${owed ? "to pay" : "short"}` : owed ? `${fmt(fee)} to pay` : "Not due";
+      return `<tr class="${left > 0 ? "lg-due" : ""}"><td>${MONTHS[k]}</td><td class="r">${c.skip ? "-" : fmt(fee)}</td><td class="r">${c.cash ? fmt(c.cash) : "-"}</td><td class="r">${used ? fmt(used) : "-"}</td><td class="r">${c.cout ? fmt(c.cout) : "-"}</td><td>${status}</td></tr>`;
+    }).join("");
+    const cin = cv.carryIn;
+    return `<details class="mb-ledger"><summary>Month by month · ${y}</summary>
+      ${cin ? `<p class="hint">${rs(cin)} paid extra before ${y} was carried into ${y}.</p>` : ""}
+      <div class="lg-wrap"><table class="rep-tbl lg"><tr><th>Month</th><th class="r">Fee</th><th class="r">Paid</th><th class="r">Extra used</th><th class="r">Moves on</th><th>Status</th></tr>${rows}</table></div>
+      <p class="hint">Paid = money recorded for that month. Extra used = money paid extra in an earlier month, used for this one. Moves on = extra going to the next month.</p></details>`;
   }
 
   /* ---------- Reports ---------- */
@@ -5632,15 +5672,16 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const yIn0 = everyone.reduce((t, m) => t + coverage(m, y).carryIn, 0), yOut0 = everyone.reduce((t, m) => t + coverage(m, y).carryOut, 0);
     const notes = [`Month totals count money in the month it is used for: extra paid above the monthly fee moves to the next month.${yIn0 ? ` Includes Rs. ${fmt(yIn0)} paid extra before ${y}.` : ""}${yOut0 ? ` Rs. ${fmt(yOut0)} paid in ${y} is extra for ${y + 1}.` : ""}`];
     if (everyone.some((m) => dueOf(m, y).bf !== 0)) notes.push(`Before ${y}: + = paid ahead in earlier years, red = still to pay from earlier years. "Due" includes it.`);
-    if (priv.length) notes.push("Private contributions = payments by members who asked not to be named. They are included in the totals.");
+    if (priv.length) notes.push("Private members = payments by members who asked not to be named. They are already included in the totals below them.");
+    if (y <= CY) notes.push(y === CY ? `Earlier = still unpaid for months before ${MONTHS_FULL[CM]} ${y} (earlier years included). This month = still unpaid for ${MONTHS_FULL[CM]}. Total due = both. "Adv" = paid ahead.` : `Earlier = still unpaid from years before ${y}. In ${y} = still unpaid for ${y}'s months. Total due = both. "Adv" = paid ahead.`);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8);
     const noteLines = notes.flatMap((t) => doc.splitTextToSize(t, (signing ? sigLeft - 6 : W - 10) - 10));
     let yi0 = 0;
     for (let k = 0; k < 12; k++) yi0 += incTotal(k);
-    const nSum = (priv.length ? 1 : 0) + (yi0 ? 1 : 0) + 5, below = Math.max(signing ? 24 : 10, 10 + 4.5 * noteLines.length);
+    const nSum = (priv.length ? 1 : 0) + (yi0 ? 1 : 0) + 5, below = Math.max(signing ? 29 : 15, 15 + 4.5 * noteLines.length);
     const rowH = Math.max(4, Math.min(7.5, (H - 37 - 8 - below) / (nm + nSum))), tight = rowH < 4.7;
     const body = [];
-    let dueTotal = 0, anyOff = false;
+    let dueTotal = 0, dueE = 0, dueN = 0, anyOff = false;
     // a "Before <year>" column appears only when someone brings money (or dues) from earlier years
     const anyBf = everyone.some((m) => dueOf(m, y).bf !== 0), B = anyBf ? 1 : 0;
     const bfCell = (v, extra) => ({ content: v > 0 ? "+" + fmt(v) : v < 0 ? fmt(-v) : "-", styles: { ...(extra || {}), textColor: v > 0 ? BLUE : v < 0 ? RED : GREY, fontStyle: "bold" } });
@@ -5658,9 +5699,11 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
         else if (c.off) { anyOff = true; row.push({ content: "-", styles: { textColor: GREY } }); }
         else row.push("");
       }
-      const d = dueOf(m, y);
+      const ds = dueSplit(m, y), d = ds.d;
       row.push({ content: d.paid ? fmt(d.paid) : "-", styles: { fontStyle: "bold" } });
-      if (d.due > 0) { dueTotal += d.due; row.push({ content: fmt(d.due), styles: { textColor: RED, fontStyle: "bold" } }); }
+      const dueCell = (v) => (v > 0 ? { content: fmt(v), styles: { textColor: RED } } : { content: "-", styles: { textColor: GREY } });
+      row.push(dueCell(ds.earlier), dueCell(ds.now));
+      if (d.due > 0) { dueTotal += d.due; dueE += ds.earlier; dueN += ds.now; row.push({ content: fmt(d.due), styles: { textColor: RED, fontStyle: "bold" } }); }
       else if (d.due < 0) row.push({ content: "Adv " + fmt(-d.due), styles: { textColor: BLUE, fontStyle: "bold" } });
       else if (d.months > 0) row.push({ content: "", tick: GREEN });
       else row.push({ content: "-", styles: { textColor: GREY } });
@@ -5669,13 +5712,15 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const sumStyle = { fillColor: CREAM, fontStyle: "bold" };
     const label = (t) => ({ content: t, colSpan: 2 + B, styles: { ...sumStyle, halign: "left", textColor: BROWN } });
     if (priv.length) {
-      const pr = [anyBf ? { ...label("Private contributions (Rs.)"), colSpan: 2 } : label("Private contributions (Rs.)")];
+      const pr = [anyBf ? { ...label("Private members (in totals)"), colSpan: 2 } : label("Private members (in totals)")];
       if (anyBf) pr.push(bfCell(priv.reduce((s2, m) => s2 + dueOf(m, y).bf, 0), sumStyle));
       let pt = 0, pd = 0;
       for (let k = 0; k < 12; k++) { let s = 0; for (const m of priv) s += cov(m, k).covered; pr.push({ content: s ? fmt(s) : "-", styles: sumStyle }); }
-      for (const m of priv) { const d = dueOf(m, y); pt += d.paid; if (d.due > 0) pd += d.due; }
-      dueTotal += pd;
-      pr.push({ content: pt ? fmt(pt) : "-", styles: sumStyle }, { content: pd ? fmt(pd) : "-", styles: { ...sumStyle, textColor: RED } });
+      let pe = 0, pn = 0;
+      for (const m of priv) { const ds = dueSplit(m, y); pt += ds.d.paid; if (ds.d.due > 0) { pd += ds.d.due; pe += ds.earlier; pn += ds.now; } }
+      dueTotal += pd; dueE += pe; dueN += pn;
+      const red = (v) => ({ content: v ? fmt(v) : "-", styles: { ...sumStyle, textColor: v ? RED : GREY } });
+      pr.push({ content: pt ? fmt(pt) : "-", styles: sumStyle }, red(pe), red(pn), red(pd));
       body.push(pr);
     }
     let yc = 0, ye = 0;
@@ -5697,24 +5742,27 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       const b = t + inc - e.amount - x;
       r4.push({ content: b ? (b < 0 ? "-" : "") + fmt(Math.abs(b)) : "-", styles: b < 0 ? { ...sumStyle, textColor: RED } : sumStyle });
     }
-    r1.push({ content: fmt(yc), styles: sumStyle }, { content: dueTotal ? fmt(dueTotal) : "-", styles: { ...sumStyle, textColor: RED } });
-    r2.push({ content: fmt(ye), styles: sumStyle }, { content: "", styles: sumStyle });
-    r3.push({ content: "", styles: sumStyle }, { content: "", styles: sumStyle });
-    r2x.push({ content: yx ? fmt(yx) : "-", styles: sumStyle }, { content: "", styles: sumStyle });
-    r1i.push({ content: yi ? fmt(yi) : "-", styles: sumStyle }, { content: "", styles: sumStyle });
+    const blank = () => ({ content: "", styles: sumStyle }), redS = (v) => ({ content: v ? fmt(v) : "-", styles: { ...sumStyle, textColor: v ? RED : GREY } });
+    r1.push({ content: fmt(yc), styles: sumStyle }, redS(dueE), redS(dueN), redS(dueTotal));
+    r2.push({ content: fmt(ye), styles: sumStyle }, blank(), blank(), blank());
+    r3.push(blank(), blank(), blank(), blank());
+    r2x.push({ content: yx ? fmt(yx) : "-", styles: sumStyle }, blank(), blank(), blank());
+    r1i.push({ content: yi ? fmt(yi) : "-", styles: sumStyle }, blank(), blank(), blank());
     const yb = yc + yi - ye - yx;
-    r4.push({ content: (yb < 0 ? "-" : "") + fmt(Math.abs(yb)), styles: yb < 0 ? { ...sumStyle, textColor: RED } : sumStyle }, { content: "", styles: sumStyle });
+    r4.push({ content: (yb < 0 ? "-" : "") + fmt(Math.abs(yb)), styles: yb < 0 ? { ...sumStyle, textColor: RED } : sumStyle }, blank(), blank(), blank());
     body.push(...(yi ? [r1, r1i] : [r1]), r2, r2x, r3, r4);
 
-    const colStyles = { 0: { cellWidth: 9, textColor: GREY, fontSize: 7.5 }, 1: { cellWidth: 44, halign: "left", fontStyle: "bold" }, [14 + B]: { cellWidth: 25 }, [15 + B]: { cellWidth: 25 } };
-    for (let k = 2 + B; k < 14 + B; k++) colStyles[k] = { cellWidth: anyBf ? 13.2 : 14.5 };
-    if (anyBf) colStyles[2] = { cellWidth: 15.6 };
+    const colStyles = { 0: { cellWidth: 8, textColor: GREY, fontSize: 7.5 }, 1: { cellWidth: 38, halign: "left", fontStyle: "bold" }, [14 + B]: { cellWidth: 17 }, [15 + B]: { cellWidth: 15 }, [16 + B]: { cellWidth: 17 }, [17 + B]: { cellWidth: 18 } };
+    for (let k = 2 + B; k < 14 + B; k++) colStyles[k] = { cellWidth: anyBf ? 12.4 : 13.6 };
+    if (anyBf) colStyles[2] = { cellWidth: 14.8 };
+    // the totals and the net line stand out from the other summary rows
+    const r1Idx = nm + (priv.length ? 1 : 0), r4Idx = body.length - 1, STRONG = old ? [255, 232, 160] : [236, 221, 186];
     const logoW = 120, logoH = logoW * 372 / 420;
     doc.autoTable({
       startY: 37,
       margin: { left: 10, right: 10, bottom: 12 },
       theme: "grid",
-      head: [["No.", "Member Name", ...(anyBf ? [`Before ${y}`] : []), ...MONTHS, "Total Paid", y === CY ? `Due to ${MONTHS[CM]}` : "Due"]],
+      head: [["No.", "Member Name", ...(anyBf ? [`Before ${y}`] : []), ...MONTHS, "Total Paid", "Earlier", y < CY ? `In ${y}` : "This month", "Total due"]],
       body,
       styles: { font: "helvetica", fontSize: tight ? 7.8 : 8.5, textColor: [30, 26, 22], lineColor: [160, 132, 100], lineWidth: 0.15, halign: "center", valign: "middle", cellPadding: { top: tight ? 0.35 : 0.6, bottom: tight ? 0.35 : 0.6, left: 1.5, right: 1.5 }, minCellHeight: rowH, fillColor: false },
       headStyles: { fillColor: BROWN, textColor: CHAMP, fontStyle: "bold", fontSize: 8.5, minCellHeight: 8, halign: "center" },
@@ -5726,7 +5774,10 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
         doc.addImage(LOGO, "JPEG", (W - logoW) / 2 + 14, 58, logoW, logoH);
         doc.restoreGraphicsState();
       },
-      didParseCell: (data) => { if (data.section === "head" && data.column.index === 1) data.cell.styles.halign = "left"; },
+      didParseCell: (data) => {
+        if (data.section === "head" && data.column.index === 1) data.cell.styles.halign = "left";
+        if (data.section === "body" && (data.row.index === r1Idx || data.row.index === r4Idx)) { data.cell.styles.fillColor = STRONG; data.cell.styles.fontStyle = "bold"; data.cell.styles.fontSize = (tight ? 7.8 : 8.5) + 0.4; }
+      },
       didDrawCell: (data) => {
         if (data.section !== "body") return;
         const c = data.cell;
@@ -5740,23 +5791,31 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
 
     // legend
     let ly = doc.lastAutoTable.finalY + 5.5;
-    if (ly > H - Math.max(signing ? 16 : 5, 2.5 + 4.5 * noteLines.length)) { doc.addPage(); ly = 14; }
+    if (ly > H - Math.max(signing ? 21 : 10, 7.5 + 4.5 * noteLines.length)) { doc.addPage(); ly = 14; }
     doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(...GREY);
     let lx = 10;
     drawTick(doc, lx + 1.6, ly - 1.1, 3, GREEN); lx += 4.5;
     const seg = (txt, color, bold) => { doc.setTextColor(...color); doc.setFont("helvetica", bold ? "bold" : "normal"); doc.text(txt, lx, ly); lx += doc.getTextWidth(txt); };
-    seg(`= paid in full`, GREY); lx += 7;
-    seg(fmt(Math.round(fee / 2)), AMBER, true); seg(" = part paid", GREY); lx += 7;
-    drawTick(doc, lx + 1.6, ly - 1.1, 3, BLUE); lx += 4.5; seg("= covered by extra paid earlier", GREY); lx += 7;
-    seg("Due", RED, true); seg(y === CY ? ` = still to pay up to ${MONTHS_FULL[CM]} ${y}` : " = still to pay for the year", GREY);
-    if (anyOff) { lx += 7; seg("-", GREY, true); seg(" = no fee that month", GREY); }
+    seg("paid in full", GREY); lx += 6;
+    seg("Amount", AMBER, true); seg(" part paid (paid so far)", GREY); lx += 6;
+    drawTick(doc, lx + 1.6, ly - 1.1, 3, BLUE); lx += 4.5; seg("covered by extra paid earlier", GREY); lx += 6;
+    seg("Amount", BLUE, true); seg(" part covered by extra, or kept for later", GREY); lx += 6;
+    seg("Amount", RED, true); seg(" still to pay", GREY);
+    if (anyOff) { lx += 6; seg("-", GREY, true); seg(" no fee that month", GREY); }
     doc.setFont("helvetica", "normal"); doc.setTextColor(...GREY);
-    if (signing && ly + 14 <= H - 2) {
+    if (signing && ly + 14 <= H - 7) {
       const sgy = ly + 10.5;
       sigRow(sigLeft, W - 10, 46, [checker() ? (x, w) => sigBlock(doc, x, sgy, w, 9.5, 2, "Accounts checked by") : null, approverBlock(doc, sgy, 9.5, true), (x, w) => sigBlock(doc, x, sgy, w, 9.5, 1, "Collector")]);
     } else doc.text("Pirampady Sports Club", W - 10, ly, { align: "right" });
     doc.setFont("helvetica", "normal"); doc.setTextColor(...GREY); doc.setFontSize(8);
-    noteLines.forEach((t, n) => { if (ly + 4.5 * (n + 1) < H - 2) doc.text(t, 10, ly + 4.5 * (n + 1)); });
+    noteLines.forEach((t, n) => { if (ly + 4.5 * (n + 1) < H - 7) doc.text(t, 10, ly + 4.5 * (n + 1)); });
+    // document control on every page: when it was made, the app version and the page
+    const pages = doc.getNumberOfPages(), madeAt = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    for (let p = 1; p <= pages; p++) {
+      doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(6.8); doc.setTextColor(...GREY);
+      doc.text(`Pirampady Sports Club  ·  Subscription register ${y}  ·  Made ${issuedToday()} at ${madeAt}  ·  App version ${APP_VERSION}`, 10, H - 3.2);
+      doc.text(`Page ${p} of ${pages}`, W - 10, H - 3.2, { align: "right" });
+    }
     return doc.output("blob");
   }
   /* ---------- PDF slips (one member) and PDF receipts (one payment) ---------- */
@@ -6561,7 +6620,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.19.3";
+  const APP_VERSION = "1.19.4";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
