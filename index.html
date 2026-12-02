@@ -3055,14 +3055,23 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   }
 
   /* ---------- the monthly report ---------- */
+  // what a member still owes for the months up to month i (and earlier years): the "Still due" sum, stopped at the report's month
+  function owedUpTo(m, y, i) {
+    if (m.removed) return 0;
+    const cv = coverage(m, y);
+    let t = arrearsBefore(m, y);
+    for (const k of owedMonths(m, y)) if (k <= i) t += feeAt(y, k) - cv[k].covered;
+    return t;
+  }
   function mrepData(i) {
     const y = S.year, f = monthFigs(i), st = monthStats(i), e = elec(i), ms = yearMembers(), fee = feeAt(y, i);
     const rows = [], due = [], extra = [];
     for (const m of ms) {
-      const c = cov(m, i), d = dueOf(m, y), owed = isOwed(m, y, i);
+      const c = cov(m, i), owed = isOwed(m, y, i);
       const status = m.removed && !c.covered && !c.cash ? "Left" : c.skip ? (c.off ? "Inactive" : m.removed ? "Left" : "No fee") : c.covered >= fee ? (c.cash > 0 ? "Paid in full" : "Covered by extra paid earlier") : c.covered > 0 ? (c.cash > 0 ? "Part paid" : "Part covered by extra") : owed ? "Not paid" : "No fee";
-      rows.push({ m, status, fee: c.skip ? 0 : fee, cash: c.cash, covered: c.covered, cout: c.cout, due: d.due });
-      if (owed && c.covered < fee) due.push({ m, paid: c.covered, short: fee - c.covered, total: d.due > 0 ? d.due : 0 });
+      const upTo = owedUpTo(m, y, i);
+      rows.push({ m, status, fee: c.skip ? 0 : fee, cash: c.cash, covered: c.covered, cout: c.cout, upTo });
+      if (owed && c.covered < fee) due.push({ m, paid: c.covered, short: fee - c.covered, total: upTo });
       if (c.cout > 0) extra.push({ m, amount: c.cout });
     }
     const a = approvalOf(y, i);
@@ -3088,7 +3097,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const mem = `<table class="rep-tbl"><tr><td>Members charged this month</td><td class="r">${owedN}</td></tr><tr><td>Paid in full</td><td class="r">${st.full}</td></tr><tr><td>Part paid</td><td class="r">${st.partN}${st.partSum ? ` · ${rs(st.partSum)}` : ""}</td></tr><tr><td>Not paid in full</td><td class="r">${st.shortN}${st.shortSum ? ` · ${rs(st.shortSum)} short` : ""}</td></tr>
       <tr><td>Money recorded for ${MONTHS_FULL[i]}<small>cash paid for this month</small></td><td class="r">${rs(st.cashIn)}</td></tr><tr><td>Applied to ${MONTHS_FULL[i]}<small>${st.fromEarlier ? `includes ${rs(st.fromEarlier)} paid extra earlier` : "up to the fee for each member"}</small></td><td class="r">${rs(st.collected)}</td></tr><tr><td>Extra moving to later months</td><td class="r">${rs(st.extra)}</td></tr></table>`;
     const nm = (m) => `${esc(m.name)}${m.private ? lockMark(m) : ""}`;
-    const dueT = D.due.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Paid</th><th class="r">Short</th><th class="r">Owes in all</th></tr>${D.due.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.paid)}</td><td class="r neg">${rs(r.short)}</td><td class="r">${r.total ? rs(r.total) : "-"}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td></td><td class="r neg">${rs(D.due.reduce((t, r) => t + r.short, 0))}</td><td></td></tr></table>` : `<p class="rep-empty">${D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it."}</p>`;
+    const dueT = D.due.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Paid</th><th class="r">Short</th><th class="r">Owes up to ${MONTHS[i]}</th></tr>${D.due.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.paid)}</td><td class="r neg">${rs(r.short)}</td><td class="r">${r.total ? rs(r.total) : "-"}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td></td><td class="r neg">${rs(D.due.reduce((t, r) => t + r.short, 0))}</td><td></td></tr></table>` : `<p class="rep-empty">${D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it."}</p>`;
     const extT = D.extra.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Moves on</th></tr>${D.extra.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.amount)}</td></tr>`).join("")}</table>` : `<p class="rep-empty">No extra money moves on from ${MONTHS_FULL[i]}.</p>`;
     const bills = [];
     if (D.e.amount > 0) bills.push(`<tr><td>Electricity bill<small>${D.e.signed ? "Signed" : "Not signed yet"}${D.e.t ? ` · ${esc(longDate(D.e.t))}` : ""}</small></td><td class="r">${rs(D.e.amount)}</td></tr>`);
@@ -3139,7 +3148,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       ty = doc.lastAutoTable.finalY + 7;
     };
     const R = { halign: "right" };
-    table(`Still to pay for ${MONTHS_FULL[i]}`, ["Member", { content: "Paid", styles: R }, { content: "Short", styles: R }, { content: "Owes in all", styles: R }], D.due.map((r) => [pubName(r.m), money(r.paid), money(r.short), r.total ? money(r.total) : "-"]),
+    table(`Still to pay for ${MONTHS_FULL[i]}`, ["Member", { content: "Paid", styles: R }, { content: "Short", styles: R }, { content: `Owes up to ${MONTHS[i]}`, styles: R }], D.due.map((r) => [pubName(r.m), money(r.paid), money(r.short), r.total ? money(r.total) : "-"]),
       { 1: { ...R, cellWidth: 28 }, 2: { ...R, cellWidth: 28, textColor: C.RED }, 3: { ...R, cellWidth: 30 } }, D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it.", ["Total", "", money(D.due.reduce((t, r) => t + r.short, 0)), ""]);
     table("Paid ahead (extra moving to later months)", ["Member", { content: "Moves on", styles: R }], D.extra.map((r) => [pubName(r.m), money(r.amount)]), { 1: { ...R, cellWidth: 34 } }, `No extra money moves on from ${MONTHS_FULL[i]}.`, ["Total", money(D.extra.reduce((t, r) => t + r.amount, 0))]);
     const bills = [];
@@ -3220,8 +3229,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const statement = [[{ v: "Pirampady Sports Club", t: 1 }], [{ v: `Monthly report · ${mName}`, b: 1 }], [`Issued ${issuedToday()}`], [],
       [H("Line"), H("Rs.")], ...MREP_LINES.map(([k, l, sg]) => [(sg ? sg + " " : "") + l, (k === "close" || k === "cash") ? { v: mrepVal(f, k), b: 1 } : mrepVal(f, k)]), [], [ap.t], [],
       [H("This month"), H("")], ["Monthly fee", D.fee], ["Paid in full (members)", st.full], ["Part paid (members)", st.partN], ["Part paid (Rs.)", st.partSum], ["Not paid in full (members)", st.shortN], ["Short this month (Rs.)", st.shortSum], [`Recorded for ${MONTHS_FULL[i]}`, st.cashIn], [`Applied to ${MONTHS_FULL[i]}`, st.collected], ["Of which paid extra earlier", st.fromEarlier], ["Extra moving to later months", st.extra]];
-    const members = [[H("Member"), H("Status"), H("Fee"), H("Paid for the month"), H("Applied to the month"), H("Moves on"), H("Owes in all (+) / ahead (-)")],
-      ...D.rows.map((r) => [pubName(r.m), r.status, r.fee, r.cash, r.covered, r.cout, r.due])];
+    const members = [[H("Member"), H("Status"), H("Fee"), H("Paid for the month"), H("Applied to the month"), H("Moves on"), H(`Owes up to ${MONTHS[i]}`)],
+      ...D.rows.map((r) => [pubName(r.m), r.status, r.fee, r.cash, r.covered, r.cout, r.upTo])];
     members.push([{ v: "Total", b: 1 }, "", "", { v: D.rows.reduce((t, r) => t + r.cash, 0), b: 1 }, { v: D.rows.reduce((t, r) => t + r.covered, 0), b: 1 }, { v: D.rows.reduce((t, r) => t + r.cout, 0), b: 1 }, ""]);
     const bills = [[H("Date"), H("Bill no."), H("For"), H("Type"), H("Paid to"), H("Checked"), H("Amount")]];
     if (D.e.amount > 0) bills.push([D.e.t || "", `ELEC-${String(y).slice(2)}${String(i + 1).padStart(2, "0")}`, "Electricity bill", "Electricity", "", D.e.signed ? "Signed" : "Not signed", D.e.amount]);
@@ -6517,7 +6526,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.19.1";
+  const APP_VERSION = "1.19.2";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
