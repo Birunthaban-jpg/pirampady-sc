@@ -6137,7 +6137,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.18.0";
+  const APP_VERSION = "1.18.1";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
@@ -6266,14 +6266,41 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     return "computer";
   }
   class SyncError extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
-  function gh(c, path, opts) {
+  let apiVersion = "2026-03-10";
+  async function gh(c, path, opts) {
     const o = opts || {};
-    return fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}${path}`, {
+    const send = () => fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}${path}`, {
       method: o.method || "GET",
       cache: "no-store",
       body: o.body,
-      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${c.token}`, "X-GitHub-Api-Version": "2022-11-28", ...(o.body ? { "Content-Type": "application/json" } : {}) },
+      headers: { Accept: o.accept || "application/vnd.github+json", Authorization: `Bearer ${c.token}`, ...(apiVersion ? { "X-GitHub-Api-Version": apiVersion } : {}), ...(o.body ? { "Content-Type": "application/json" } : {}) },
     });
+    let res = await send();
+    if (res.status === 410 && apiVersion) { apiVersion = ""; res = await send(); }
+    return res;
+  }
+  // a file from the data repo with its sha. GitHub puts a file of up to 1 MB inside its answer; a bigger one
+  // (up to 100 MB) comes back empty there, so it is fetched again as the blob with that sha (the same version)
+  async function ghRead(c, path, ref) {
+    const q = ref ? `?ref=${encodeURIComponent(ref)}` : "";
+    const res = await gh(c, `/contents/${path}${q}`);
+    if (!res.ok) return { res };
+    const j = await res.json();
+    if (j && j.encoding === "none" && j.sha && j.size > 0) {
+      const blob = await gh(c, `/git/blobs/${j.sha}`);
+      if (blob.ok) { const b = await blob.json(); if (b && b.encoding === "base64" && typeof b.content === "string") return { res, sha: j.sha, b64: b.content }; }
+      const raw = await gh(c, `/contents/${path}${q}`, { accept: "application/vnd.github.raw" });
+      if (!raw.ok) throw ghErr(raw);
+      return { res, sha: j.sha, bytes: new Uint8Array(await raw.arrayBuffer()) };
+    }
+    return { res, sha: j && j.sha, b64: (j && typeof j.content === "string" && j.content) || "" };
+  }
+  const fileText = (f) => (f.bytes ? new TextDecoder().decode(f.bytes) : b64d(f.b64));
+  function fileB64(f) {
+    if (!f.bytes) return String(f.b64).replace(/\s/g, "");
+    let bin = "";
+    for (let i = 0; i < f.bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, f.bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
   }
   function ghErr(res) {
     if (res.status === 401) return new SyncError("auth", "GitHub didn't accept the access token. It may have expired or been copied wrongly. Replace it under “Replace the access token”.");
@@ -6285,17 +6312,16 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     return new SyncError("server", `GitHub had a problem (error ${res.status}). Sync will try again.`);
   }
   async function pull(c) {
-    const res = await gh(c, `/contents/${FILE}`);
+    const f = await ghRead(c, FILE), res = f.res;
     if (res.status === 404) {
       const repo = await gh(c, "");
       if (!repo.ok) throw ghErr(repo);
       return { sha: null, store: null };
     }
     if (!res.ok) throw ghErr(res);
-    const j = await res.json();
     let data = null;
-    try { data = JSON.parse(b64d(j.content || "")); } catch (e) { throw new SyncError("server", "The online register file is damaged. Restore an earlier version below."); }
-    return { sha: j.sha, store: data && data.store && typeof data.store === "object" ? data.store : {} };
+    try { data = JSON.parse(fileText(f)); } catch (e) { throw new SyncError("server", "The online register file is damaged. Restore an earlier version below."); }
+    return { sha: f.sha, store: data && data.store && typeof data.store === "object" ? data.store : {} };
   }
   async function push(c, store, sha) {
     const when = new Date().toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -6469,10 +6495,10 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   // one photo from the private data repo, as an image the app can show and print
   async function photoFetch(id) {
     if (!cfg || !/^ph[a-z0-9]+$/.test(id) || navigator.onLine === false) return null;
-    const res = await gh(cfg, `/contents/photos/${id}.jpg`);
-    if (!res.ok) return null;
-    const j = await res.json();
-    return j && j.content ? "data:image/jpeg;base64," + String(j.content).replace(/\s/g, "") : null;
+    const f = await ghRead(cfg, `photos/${id}.jpg`);
+    if (!f.res.ok) return null;
+    const b = fileB64(f);
+    return b ? "data:image/jpeg;base64," + b : null;
   }
   function scheduleSync(ms) { if (!cfg) return; clearTimeout(SY.timer); SY.timer = setTimeout(syncNow, ms == null ? 2500 : ms); }
   LocalDB.onLocalChange(() => {
@@ -6635,10 +6661,9 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     if (!sha || !cfg) return;
     b.setAttribute("aria-busy", "true");
     try {
-      const res = await gh(cfg, `/contents/${FILE}?ref=${encodeURIComponent(sha)}`);
-      if (!res.ok) throw ghErr(res);
-      const j = await res.json();
-      const data = JSON.parse(b64d(j.content || ""));
+      const f = await ghRead(cfg, FILE, sha);
+      if (!f.res.ok) throw ghErr(f.res);
+      const data = JSON.parse(fileText(f));
       if (!data || !data.store) throw new SyncError("server", "That version couldn't be read.");
       const when = verCache.find((v) => v.sha === sha);
       LocalDB.restoreAll(data.store);
