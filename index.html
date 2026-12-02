@@ -886,6 +886,46 @@ i.c-oth { background: var(--warn); } i.c-equip { background: var(--ok); } i.c-ev
 .rep-apv.ok { color: var(--ok); } .rep-apv.due { color: var(--due); } .rep-apv.wait { color: var(--muted); }
 .rep-note { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .rep-note.top { margin: -4px 0 6px; }
+.gr-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#grForm { display: grid; gap: 14px; }
+#grOpen, #grShut { display: grid; gap: 14px; }
+#grOpen[hidden], #grShut[hidden] { display: none; }
+.gchips { display: flex; flex-wrap: wrap; gap: 7px; }
+.gchip { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.gchip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.gchip.ghost { border-style: dashed; color: var(--muted); }
+.gseg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; height: 44px; }
+.gseg button { border: 0; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.gseg button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+.gseg button[data-gopen="0"][aria-pressed="true"] { background: var(--due-bg); color: var(--due); box-shadow: inset 0 0 0 2px var(--due); }
+.gr-sum { margin: 0; font-weight: 600; color: var(--muted); }
+.groll-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.groll-btns { display: flex; gap: 6px; }
+.groll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.groll-i { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.groll-i .gtk { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line-strong); display: grid; place-items: center; background: var(--surface); }
+.groll-i[aria-pressed="true"] { border-color: var(--ok); background: var(--ok-bg); }
+.groll-i[aria-pressed="true"] .gtk { background: var(--ok); border-color: var(--ok); }
+.groll-i[aria-pressed="true"] .gtk::after { content: ""; width: 10px; height: 5px; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: translateY(-1px) rotate(-45deg); }
+.groll-i.off { border-style: dashed; color: var(--muted); font-weight: 500; }
+.groll-i small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.groll-sum { margin: 0; font-size: 13px; color: var(--muted); }
+.groll-sum b { color: var(--ink); }
+.gdays { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gday { width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.gday .gd-d { display: grid; justify-items: center; line-height: 1.1; }
+.gday .gd-d b { font-family: var(--f-display); font-size: 22px; }
+.gday .gd-d small { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+.gday .gd-m b { display: block; } .gday .gd-m small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.gday .gd-n { font-family: var(--f-display); font-size: 20px; font-weight: 700; text-align: right; }
+.gday .gd-n small { display: block; font-family: var(--f-body); font-size: 11px; color: var(--muted); font-weight: 600; }
+.gday.shut { background: var(--due-bg); border-color: transparent; }
+.gday.shut .gd-n { color: var(--due); font-size: 14px; }
+.gbar { height: 6px; border-radius: 3px; background: var(--brand-soft); overflow: hidden; margin-top: 4px; }
+.gbar i { display: block; height: 100%; background: var(--brand); }
+.gatt th small { font-weight: 500; }
+.gatt td.gmiss { color: var(--due); font-weight: 700; }
+.gnew { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 800; color: var(--ok); background: var(--ok-bg); border-radius: 6px; padding: 1px 6px; vertical-align: 1px; }
 .mb-ledger { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px 10px; }
 .mb-ledger summary { cursor: pointer; padding: 8px 0; font-weight: 700; }
 .mb-ledger .lg-wrap { overflow-x: auto; }
@@ -1328,6 +1368,42 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   <div class="inner" id="attBody"></div>
 </dialog>
 
+<dialog class="dlg" id="grDlg" aria-labelledby="grTitle">
+  <form id="grForm" novalidate>
+    <div class="dlg-head">
+      <div><p class="eyebrow">Ground</p><h3 id="grTitle">Record a ground day</h3></div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="gr-top">
+      <div class="field"><label for="grDate">Date</label><input id="grDate" type="date"></div>
+      <div class="field"><span class="lbl2">The ground was</span><div class="gseg" role="group" aria-label="Open or closed"><button type="button" data-gopen="1">Open</button><button type="button" data-gopen="0">Closed</button></div></div>
+    </div>
+    <div id="grOpen">
+      <div class="gr-top">
+        <div class="field"><label for="grFrom">Started</label><input id="grFrom" type="time"></div>
+        <div class="field"><label for="grTo">Finished</label><input id="grTo" type="time"></div>
+      </div>
+      <div class="field"><span class="lbl2">Played</span><div class="gchips" id="grSports"></div></div>
+      <div class="field">
+        <div class="groll-head"><span class="lbl2" id="grMemLbl">Members</span><span class="groll-btns"><button type="button" class="btn sm" id="grAll">Everyone came</button><button type="button" class="btn sm" id="grNone">Clear</button></span></div>
+        <p class="hint">Tick the members who came. Members left unticked are counted as <b>didn't come</b>.</p>
+        <div class="groll" id="grMems"></div>
+        <p class="groll-sum" id="grRollSum"></p>
+      </div>
+      <div class="field"><label for="grGuest">Others who came (not members)</label>
+        <div class="inrow"><input id="grGuest" autocomplete="off" maxlength="40" placeholder="Name, e.g. a friend or a new player"><button type="button" class="btn" id="grGuestAdd">Add</button></div>
+        <div class="gchips" id="grGuests"></div></div>
+    </div>
+    <div id="grShut" hidden>
+      <div class="field"><span class="lbl2">Why was it closed?</span><div class="gchips" id="grWhy"></div></div>
+    </div>
+    <div class="field"><label for="grNote" id="grNoteLbl">Note (optional)</label><input id="grNote" maxlength="120" autocomplete="off" placeholder="e.g. practice match with the next village"></div>
+    <p class="gr-sum" id="grSum"></p>
+    <p class="err" id="grErr" hidden></p>
+    <button type="submit" class="btn primary big">Save</button>
+    <button type="button" class="btn danger" id="grDel" hidden>Delete this day</button>
+  </form>
+</dialog>
 <dialog class="dlg" id="cashDlg" aria-labelledby="cashTitle">
   <form id="cashForm" novalidate>
     <div class="dlg-head">
@@ -1801,7 +1877,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   // the calendar day of a saved time, in this phone's time zone (Sri Lanka), e.g. "2026-11-24"
   const localDay = (iso) => { const d = new Date(iso); return isNaN(d) ? String(iso || "").slice(0, 10) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-  const VIEWS = ["home", "members", "month", "year", "more", "bday", "expenses", "elec", "income", "history", "bills", "notices", "mreport"];
+  const VIEWS = ["home", "members", "month", "year", "more", "bday", "expenses", "elec", "income", "history", "bills", "notices", "mreport", "ground"];
   let savedView = null;
   try { savedView = localStorage.getItem("psc.view13"); } catch (e) {}   // a new key, so everyone opens on Home once after the redesign
 
@@ -2179,7 +2255,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   /* ---------- rendering ---------- */
   // Sections: Home, Members, Payments (the month view), Reports (the whole-year sheet and documents) and More.
   // More opens further pages: events and birthdays, expenses, electricity and other income.
-  const TAB_OF = { bday: "more", expenses: "more", elec: "more", income: "more", history: "more", bills: "more", notices: "more", mreport: "year" };
+  const TAB_OF = { bday: "more", expenses: "more", elec: "more", income: "more", history: "more", bills: "more", notices: "more", mreport: "year", ground: "more" };
   const NAV_TABS = [["tabHome", "home"], ["tabMembers", "members"], ["tabMonth", "month"], ["tabYear", "year"], ["tabMore", "more"]];
   let lastView = "", enterTimer = null;
   function render() {
@@ -2241,6 +2317,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     }
     if ($("mbrDlg").open) renderMbr();
     if (S.view === "mreport") { main.innerHTML = mreportHTML(); return; }
+    if (S.view === "ground") { main.innerHTML = groundHTML(); return; }
     // keep the user's own sideways scroll across live updates; only re-centre when the month, year or view changes
     const prevBar = main.querySelector(".months, .sheet-wrap");
     const keepLeft = prevBar ? prevBar.scrollLeft : 0;
@@ -3117,7 +3194,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       if (c.cout > 0) extra.push({ m, amount: c.cout });
     }
     const a = approvalOf(y, i);
-    return { y, i, fee, f, st, e, rows, due, extra, exps: expensesIn(i), incs: incomeIn(i), a, changed: a ? approvalDiff(a, i) : [], ahead: y > CY || (y === CY && i > CM) };
+    return { y, i, fee, f, st, e, rows, due, extra, exps: expensesIn(i), incs: incomeIn(i), a, changed: a ? approvalDiff(a, i) : [], ahead: y > CY || (y === CY && i > CM), ground: groundMonth(y, i) };
   }
   const MREP_LINES = [["open", "Brought forward", ""], ["collected", "Subscriptions applied to the month", "+"], ["income", "Other income", "+"], ["elec", "Electricity bill", "−"], ["other", "Other bills", "−"], ["close", "Balance in hand", "="], ["held", "Paid in advance", "+"], ["cash", "Cash in hand", "="]];
   const mrepVal = (f, k) => (k === "cash" ? f.close + f.held : f[k]);
@@ -3129,6 +3206,13 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     return D.changed.length ? { cls: "due", t: `Changed after the figures were confirmed in the app by ${D.a.by || "someone"} on ${when}: ${D.changed.map((c) => `${FIG_NAMES[c.k]} ${rs(c.was)} → ${rs(c.now)}`).join("; ")}` } : { cls: "ok", t: `Figures confirmed in the app by ${D.a.by || "someone"} on ${when}, unchanged since.` };
   }
   // plain-words notes under the figures (the same on the screen, in the PDF and in Excel)
+  // one line about the ground for the month (empty when nothing was ever recorded)
+  function groundLine(G) {
+    if (!G.any) return "";
+    if (!G.recs.length) return `No ground days recorded for ${MONTHS_FULL[G.i]}.`;
+    const why = Object.entries(G.why).map(([k, n]) => `${whyName(k).toLowerCase()} ${n}`).join(", ");
+    return `Open ${G.openDays} day${G.openDays === 1 ? "" : "s"}${G.mins ? ` (${hm(G.mins)} in all)` : ""} · about ${G.avg} people a day${G.best ? `, most ${gPeople(G.best)} on ${dayLabel(G.best.date)}` : ""}${G.guests.length ? ` · ${G.guests.length} visitor${G.guests.length === 1 ? "" : "s"} who are not members${G.guests.some((v) => v.isNew) ? ` (${G.guests.filter((v) => v.isNew).length} new)` : ""}` : ""}${G.shutDays ? ` · closed ${G.shutDays} day${G.shutDays === 1 ? "" : "s"} (${why})` : ""}.`;
+  }
   function mrepNotes(D) {
     const mn = MONTHS_FULL[D.i], st = D.st, waiting = D.extra.reduce((t, r) => t + r.amount, 0);
     return {
@@ -3163,7 +3247,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       <section class="card rep-sec"><h3>Still to pay for ${MONTHS_FULL[i]}</h3>${dueT}</section>
       <section class="card rep-sec"><h3>Paid ahead</h3><p class="rep-note top">Extra money waiting for later months, after ${MONTHS_FULL[i]}'s fee</p>${extT}</section>
       <section class="card rep-sec"><h3>Bills</h3>${billT}</section>
-      <section class="card rep-sec"><h3>Other income</h3>${incT}</section>`;
+      <section class="card rep-sec"><h3>Other income</h3>${incT}</section>
+      ${D.ground.any ? `<section class="card rep-sec"><h3>Ground</h3><p class="rep-note top">${esc(groundLine(D.ground))}</p><button type="button" class="btn" data-act="view" data-v="ground">Open ground days</button></section>` : ""}`;
   }
   // A4 PDF of the monthly report (same figures as the screen and the monthly account)
   function buildMonthReportPdf(i) {
@@ -3231,6 +3316,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     for (const x of D.exps) bills.push([x.t ? longDate(x.t) : "-", x.no || "-", `${x.desc || ""}${x.to ? ` (paid to ${x.to})` : ""}`, `${catName(x.cat)}${x.chk ? " · checked" : ""}`, money(x.amount)]);
     table("Bills", ["Date", "Bill no.", "For", "Type", { content: "Amount", styles: R }], bills, { 0: { cellWidth: 25 }, 1: { cellWidth: 29 }, 3: { cellWidth: 38 }, 4: { ...R, cellWidth: 26 } }, `No bills in ${MONTHS_FULL[i]}.`, ["", "", "Total spent", "", money(D.e.amount + D.exps.reduce((t, x) => t + x.amount, 0))]);
     table("Other income", ["Date", "No.", "For", { content: "Amount", styles: R }], D.incs.map((x) => [x.t ? longDate(x.t) : "-", x.no || "-", x.desc || (x.from ? `From ${x.from}` : "Income"), money(x.amount)]), { 0: { cellWidth: 25 }, 1: { cellWidth: 29 }, 3: { ...R, cellWidth: 26 } }, `No other income in ${MONTHS_FULL[i]}.`, ["", "", "Total", money(D.incs.reduce((t, x) => t + x.amount, 0))]);
+    const gl = groundLine(D.ground);
+    if (gl) { if (ty > H - 30) { doc.addPage(); ty = 18; } ty = title("Ground", ty) + 1.4; note(gl); ty += 3; }
     // signatures
     // the signature line sits under the last table when it fits above the footer, else on a page of its own
     let sy = ty + 10;
@@ -3312,7 +3399,20 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     for (const x of D.exps) bills.push([x.t || "", x.no || "", x.desc || "", catName(x.cat), x.to || "", x.chk ? "Yes" : "", x.amount]);
     bills.push([{ v: "Total", b: 1 }, "", "", "", "", "", { v: D.e.amount + D.exps.reduce((t, x) => t + x.amount, 0), b: 1 }]);
     const inc = [[H("Date"), H("No."), H("For"), H("Kind"), H("Amount")], ...D.incs.map((x) => [x.t || "", x.no || "", x.desc || "", x.src === "donation" ? "Donation" : x.src === "event" ? "Event" : "Other", x.amount]), [{ v: "Total", b: 1 }, "", "", "", { v: D.incs.reduce((t, x) => t + x.amount, 0), b: 1 }]];
-    return xlsxBlob([{ name: "Statement", cols: [40, 16], rows: statement }, { name: "Members", cols: [26, 26, 9, 16, 18, 11, 22], rows: members }, { name: "Bills", cols: [12, 16, 34, 22, 20, 11, 12], rows: bills }, { name: "Other income", cols: [12, 16, 40, 11, 12], rows: inc }]);
+    const G = D.ground, sheets = [{ name: "Statement", cols: [40, 16], rows: statement }, { name: "Members", cols: [26, 26, 9, 16, 18, 11, 22], rows: members }, { name: "Bills", cols: [12, 16, 34, 22, 20, 11, 12], rows: bills }, { name: "Other income", cols: [12, 16, 40, 11, 12], rows: inc }];
+    if (G.any) {
+      const days = [[H("Date"), H("Open"), H("Started"), H("Finished"), H("Minutes"), H("Members"), H("Others"), H("People"), H("Played"), H("Closed because"), H("Note")],
+        ...[...G.recs].reverse().map((g) => [g.date, g.open === false ? "Closed" : "Open", g.from || "", g.to || "", gMins(g), (g.m || []).length, (g.g || []).length, gPeople(g), (g.s || []).map(sportName).join(", "), g.open === false ? whyName(g.why) : "", g.note || ""]),
+        [], [groundLine(G)], [], [H("Visitor"), H("Days this month"), H("Visits in all"), H("First came")], ...G.guests.map((v) => [v.name, v.days, v.total, v.first || ""])];
+      sheets.push({ name: "Ground", cols: [14, 8, 9, 9, 9, 9, 8, 8, 24, 18, 30], rows: days });
+      if (G.roll.length) {
+        const mark = (id, d) => { const day = G.open.filter((g) => g.date === d); return day.some((g) => (g.m || []).includes(id)) ? "✓" : day.some((g) => (g.a || []).includes(id)) ? "✗" : ""; };
+        const att = [[H("Member"), ...G.dates.map((d) => H(dayLabel(d))), H("Came"), H("Didn't come")], ...G.roll.map((r) => [pubName(r.m), ...G.dates.map((d) => mark(r.m.id, d)), r.days, r.missed]),
+          [], [`✓ came · ✗ didn't come · blank = not a member yet, or inactive, that day`]];
+        sheets.push({ name: "Attendance", cols: [24, ...G.dates.map(() => 7), 8, 11], rows: att });
+      }
+    }
+    return xlsxBlob(sheets);
   }
   function shareMonthReport(kind) {
     const i = Number.isInteger(S.repMonth) ? S.repMonth : S.month, name = `Pirampady_SC_monthly_report_${MONTHS[i]}_${S.year}`;
@@ -3320,6 +3420,170 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     if (!pdfReady()) { toast("The PDF maker didn't load. Close and reopen the app."); return; }
     sharePdf(buildMonthReportPdf(i), `${name}.pdf`, { pdf: true });
   }
+
+
+  /* ---------- ground days (1.20): when the ground was open, for how long, who came; or closed, and why ---------- */
+  // ground/<id> = { date, open (false = closed), from, to, s: [sports], m: [member ids], g: [visitor names], why, note, by }
+  const SPORTS = [["football", "Football"], ["volleyball", "Volleyball"], ["cricket", "Cricket"], ["badminton", "Badminton"], ["athletics", "Running / fitness"], ["other", "Other"]];
+  const SHUT_WHY = [["rain", "Rain"], ["holiday", "Holiday or festival"], ["work", "Ground work"], ["nobody", "Nobody came"], ["event", "Used for an event"], ["other", "Other"]];
+  const sportName = (k) => (SPORTS.find((x) => x[0] === k) || [k, k])[1], whyName = (k) => (SHUT_WHY.find((x) => x[0] === k) || [k, "Other"])[1];
+  const tMin = (t) => (/^\d{1,2}:\d{2}$/.test(t || "") ? +t.split(":")[0] * 60 + +t.split(":")[1] : null);
+  const gMins = (g) => { const a = tMin(g.from), b = tMin(g.to); return g.open !== false && a != null && b != null && b > a ? b - a : 0; };
+  const hm = (min) => (min ? `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ""}` : "-");
+  const t12 = (t) => { const v = tMin(t); if (v == null) return ""; const hh = Math.floor(v / 60), mm = v % 60; return `${((hh + 11) % 12) + 1}${mm ? "." + String(mm).padStart(2, "0") : ""} ${hh < 12 ? "am" : "pm"}`; };
+  const gPeople = (g) => (g.open === false ? 0 : (g.m || []).length + (g.g || []).length);
+  const onRoll = (m, d) => {
+    const y = +String(d).slice(0, 4), k = +String(d).slice(5, 7) - 1, v = y * 12 + k;
+    if (!m || !(y > 2000) || !(k >= 0)) return false;
+    if (m.removed) { const L = leftOf(m); if (!L || v >= L.y * 12 + L.m) return false; }
+    return v >= ymOf(startOf(m)) && !isOff(m, y, k);
+  };
+  function groundAll() { return scanDocs("ground/").filter((g) => g && /^\d{4}-\d{2}-\d{2}$/.test(g.date || "")).sort((a, b) => b.date.localeCompare(a.date) || String(b.from || "").localeCompare(String(a.from || ""))); }
+  function groundMonth(y, i) {
+    const pre = `${y}-${String(i + 1).padStart(2, "0")}`, all = groundAll(), recs = all.filter((g) => g.date.startsWith(pre));
+    const open = recs.filter((g) => g.open !== false), shut = recs.filter((g) => g.open === false);
+    const openDates = new Set(open.map((g) => g.date)), shutDates = new Set(shut.filter((g) => !openDates.has(g.date)).map((g) => g.date));
+    const memDays = new Map(), gst = new Map(), sports = {}, why = {};
+    let mins = 0, people = 0, best = null;
+    for (const g of open) {
+      mins += gMins(g); const n = gPeople(g); people += n; if (!best || n > gPeople(best)) best = g;
+      for (const id of new Set(g.m || [])) memDays.set(id, (memDays.get(id) || new Set()).add(g.date));
+      for (const nm of g.g || []) { const k = nm.toLowerCase(); const v = gst.get(k) || { name: nm, dates: new Set() }; v.dates.add(g.date); gst.set(k, v); }
+      for (const s of g.s || []) sports[s] = (sports[s] || 0) + 1;
+    }
+    for (const g of shut) if (!openDates.has(g.date)) why[g.why || "other"] = (why[g.why || "other"] || 0) + 1;
+    // each visitor's first ever visit, and how often they have come in all
+    const first = new Map(), visits = new Map(), spell = new Map();
+    for (const g of [...all].reverse()) if (g.open !== false) for (const nm of g.g || []) { const k = nm.toLowerCase(); if (!first.has(k)) { first.set(k, g.date); spell.set(k, nm); } visits.set(k, (visits.get(k) || 0) + 1); }
+    const guests = [...gst.entries()].map(([k, v]) => ({ name: spell.get(k) || v.name, days: v.dates.size, first: first.get(k), total: visits.get(k) || 0, isNew: String(first.get(k) || "").startsWith(pre) })).sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+    const active = allMembers().filter((m) => !m.removed);
+    const missDays = new Map();
+    for (const g of open) for (const id of new Set(g.a || [])) missDays.set(id, (missDays.get(id) || new Set()).add(g.date));
+    // came on a day = ticked in any session that day; didn't come = on the roll that day and never ticked
+    const roll = allMembers().filter((m) => memDays.has(m.id) || missDays.has(m.id)).map((m) => {
+      const c = memDays.get(m.id) || new Set(), miss = [...(missDays.get(m.id) || [])].filter((d) => !c.has(d));
+      return { m, days: c.size, missed: miss.length };
+    }).sort((a, b) => b.days - a.days || a.missed - b.missed || String(a.m.name).localeCompare(String(b.m.name)));
+    const seen = roll.filter((r) => r.days > 0);
+    const notSeen = active.filter((m) => !memDays.has(m.id) && !isInactive(m));
+    const dates = [...new Set(open.map((g) => g.date))].sort();
+    const daysIn = new Date(y, i + 1, 0).getDate(), soFar = y === TY && i === TM ? NOW.getDate() : y > TY || (y === TY && i > TM) ? 0 : daysIn;
+    return { y, i, recs, open, shut, openDays: openDates.size, shutDays: shutDates.size, roll, dates, mins, people, avg: open.length ? Math.round(people / open.length) : 0, best, seen, notSeen, guests, daysIn, soFar, sports, why, any: all.length > 0 };
+  }
+  const gDayWord = (d) => { const x = isoDay(d); return x ? x.toLocaleDateString("en-GB", { weekday: "short" }) : ""; };
+  function groundHTML() {
+    const y = S.year, i = Number.isInteger(S.gMonth) ? S.gMonth : y === TY ? TM : S.month, G = groundMonth(y, i), mn = MONTHS_FULL[i];
+    const head = `${subHead("Ground days", "When the ground was used, who came and for how long")}
+      <div class="rep-bar"><select id="grMonth" aria-label="Month">${MONTHS_FULL.map((x, k) => `<option value="${k}"${k === i ? " selected" : ""}>${x} ${y}</option>`).join("")}</select>
+        <button type="button" class="btn primary" data-act="gr-new"${S.canWrite ? "" : " disabled"}>${icon("plus")}Record a day</button></div>`;
+    const avgMin = G.open.length ? Math.round(G.mins / G.open.length) : 0;
+    const whyTxt = Object.entries(G.why).map(([k, n]) => `${whyName(k).toLowerCase()} ${n}`).join(", ");
+    const card = (lbl, v, sub) => `<div class="rcard"><span class="lbl">${lbl}</span><b class="num">${v}</b><small>${sub}</small></div>`;
+    const cards = `<div class="rcards">
+      ${card("Days open", G.openDays, G.soFar ? `of ${G.soFar} day${G.soFar === 1 ? "" : "s"}${G.soFar < G.daysIn ? " so far" : ""} in ${mn}` : "Month not started")}
+      ${card("Days closed", G.shutDays, whyTxt ? esc(whyTxt) : "None recorded")}
+      ${card("Time on the ground", hm(G.mins), avgMin ? `About ${hm(avgMin)} a day` : "Add start and finish times")}
+      ${card("People a day", G.avg, G.best ? `Most: ${gPeople(G.best)} on ${esc(dayLabel(G.best.date))}` : "No days yet")}
+    </div>`;
+    const days = G.recs.length ? `<ul class="gdays">${G.recs.map((g) => {
+      const d = isoDay(g.date), shut = g.open === false, nM = (g.m || []).length, nG = (g.g || []).length;
+      const sub = shut ? `Closed · ${esc(whyName(g.why))}${g.note ? ` · ${esc(g.note)}` : ""}` : `${g.from || g.to ? `${esc(t12(g.from) || "?")} – ${esc(t12(g.to) || "?")}${gMins(g) ? ` · ${hm(gMins(g))}` : ""}` : "No times"}${(g.s || []).length ? ` · ${esc(g.s.map(sportName).join(", "))}` : ""}${g.note ? ` · ${esc(g.note)}` : ""}`;
+      return `<li><button type="button" class="gday${shut ? " shut" : ""}" data-act="gr-open" data-id="${esc(g._id)}"><span class="gd-d"><b>${d ? d.getDate() : "?"}</b><small>${gDayWord(g.date)}</small></span><span class="gd-m"><b>${shut ? "Ground closed" : `${(g.a || []).length ? `${nM} of ${nM + g.a.length} members` : `${nM} member${nM === 1 ? "" : "s"}`}${nG ? ` + ${nG} other${nG === 1 ? "" : "s"}` : ""}`}</b><small>${sub}</small></span><span class="gd-n">${shut ? "Closed" : `${nM + nG}<small>people</small>`}</span></button></li>`;
+    }).join("")}</ul>` : `<div class="card notice"><h2>Nothing recorded for ${mn}</h2><p>Tap <b>Record a day</b> after a session: the times, what was played, and who came. If the ground was closed, record that too and say why.</p></div>`;
+    const nm = (m) => `${esc(m.name)}${m.private ? lockMark(m) : ""}`;
+    const top = Math.max(1, G.openDays);
+    const mem = G.open.length ? `<section class="card rep-sec"><h3>Members: came and didn't come</h3>${G.roll.length ? `<table class="rep-tbl gatt"><tr><th>Member <small>(${G.openDays} day${G.openDays === 1 ? "" : "s"} open)</small></th><th class="r">Came</th><th class="r">Didn't come</th></tr>${G.roll.map((r) => `<tr><td>${nm(r.m)}<div class="gbar"><i style="width:${Math.round((r.days / top) * 100)}%"></i></div></td><td class="r">${r.days}</td><td class="r${r.missed ? " gmiss" : ""}">${r.missed || "-"}</td></tr>`).join("")}</table>` : `<p class="rep-empty">No members recorded yet.</p>`}
+        ${G.notSeen.length ? `<p class="rep-note"><b>Not seen in ${mn}:</b> ${G.notSeen.map((m) => esc(m.name)).join(", ")}. Someone who has stopped coming can be marked inactive in Members, so no fee is counted.</p>` : ""}</section>` : "";
+    const gst = G.guests.length ? `<section class="card rep-sec"><h3>Others who came</h3><table class="rep-tbl"><tr><th>Name</th><th class="r">In ${MONTHS[i]}</th><th class="r">In all</th><th class="r">First came</th></tr>${G.guests.map((v) => `<tr><td>${esc(v.name)}${v.isNew ? '<span class="gnew">NEW</span>' : ""}</td><td class="r">${v.days}</td><td class="r">${v.total}</td><td class="r">${esc(dayLabel(v.first))}</td></tr>`).join("")}</table>
+        ${G.guests.some((v) => v.total >= 3) ? `<p class="rep-note">Visitors who have come 3 times or more (${G.guests.filter((v) => v.total >= 3).map((v) => esc(v.name)).join(", ")}) could be asked to join the club.</p>` : ""}</section>` : "";
+    const sp = Object.keys(G.sports).length ? `<p class="rep-note">Played in ${mn}: ${Object.entries(G.sports).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(sportName(k))} ${n} day${n === 1 ? "" : "s"}`).join(" · ")}</p>` : "";
+    return `${head}<div style="display:grid;gap:12px">${cards}${sp}<section class="card rep-sec"><h3>Days in ${mn}</h3>${days}</section>${mem}${gst}</div>`;
+  }
+  // the dialog
+  let grCtx = null;
+  function openGround(id) {
+    const g = id ? groundAll().find((x) => x._id === id) : null;
+    if (!g && !S.canWrite) { toast("You can view this register, but you can't change it."); return; }
+    grCtx = { id: g ? g._id : null, open: g ? g.open !== false : true, why: g ? g.why || "" : "", m: new Set(g ? g.m || [] : []), g: g ? [...(g.g || [])] : [], s: new Set(g ? g.s || [] : ["football"]) };
+    $("grTitle").textContent = g ? `${longDate(g.date)}` : "Record a ground day";
+    $("grDate").value = g ? g.date : todayStr(); $("grFrom").value = g ? g.from || "" : ""; $("grTo").value = g ? g.to || "" : "";
+    $("grNote").value = g ? g.note || "" : ""; $("grGuest").value = "";
+    $("grDel").hidden = !g || !S.canWrite; $("grErr").hidden = true;
+    drawGround();
+    $("grDlg").showModal();
+  }
+  function drawGround() {
+    const c = grCtx;
+    for (const b of document.querySelectorAll("[data-gopen]")) b.setAttribute("aria-pressed", String((b.dataset.gopen === "1") === c.open));
+    $("grOpen").hidden = !c.open; $("grShut").hidden = c.open;
+    $("grNoteLbl").textContent = c.open ? "Note (optional)" : "More about why (optional)";
+    $("grNote").placeholder = c.open ? "e.g. practice match with the next village" : "e.g. heavy rain from 3 pm, ground flooded";
+    $("grWhy").innerHTML = SHUT_WHY.map(([k, l]) => `<button type="button" class="gchip" data-gw="${k}" aria-pressed="${c.why === k}">${l}</button>`).join("");
+    $("grSports").innerHTML = SPORTS.map(([k, l]) => `<button type="button" class="gchip" data-gs="${k}" aria-pressed="${c.s.has(k)}">${l}</button>`).join("");
+    const day = /^\d{4}-\d{2}-\d{2}$/.test($("grDate").value) ? $("grDate").value : todayStr();
+    const roll = grRoll(day), rollIds = new Set(roll.map((m) => m.id));
+    const extra = allMembers().filter((m) => !rollIds.has(m.id) && (c.m.has(m.id) || (!m.removed && !leftOf(m))));
+    const why = (m) => (m.removed ? "left" : isOff(m, +day.slice(0, 4), +day.slice(5, 7) - 1) ? "inactive" : "not joined yet");
+    $("grMems").innerHTML = roll.map((m) => `<button type="button" class="groll-i" data-gm="${esc(m.id)}" aria-pressed="${c.m.has(m.id)}"><i class="gtk"></i><span>${esc(m.name)}</span></button>`).join("")
+      + extra.map((m) => `<button type="button" class="groll-i off" data-gm="${esc(m.id)}" aria-pressed="${c.m.has(m.id)}"><i class="gtk"></i><span>${esc(m.name)}<small>${why(m)}</small></span></button>`).join("");
+    const came = allMembers().filter((m) => c.m.has(m.id)).length, missed = roll.filter((m) => !c.m.has(m.id));
+    // this day's visitors, then names seen on earlier days for one tap
+    const have = new Set(c.g.map((n) => n.toLowerCase())), known = [];
+    for (const g of groundAll()) for (const n of g.g || []) { const k = n.toLowerCase(); if (!have.has(k)) { have.add(k); known.push(n); } }
+    $("grGuests").innerHTML = c.g.map((n, k) => `<button type="button" class="gchip" data-gg="${k}" aria-pressed="true" aria-label="Remove ${esc(n)}">${esc(n)} ×</button>`).join("") + known.slice(0, 16).map((n) => `<button type="button" class="gchip ghost" data-gk="${esc(n)}">+ ${esc(n)}</button>`).join("");
+    $("grMemLbl").textContent = `Members · ${came} came, ${missed.length} didn't`;
+    $("grRollSum").innerHTML = !roll.length ? "" : !missed.length ? "<b>Every member came.</b>" : `<b>Didn't come (${missed.length}):</b> ${missed.map((m) => esc(m.name)).join(", ")}`;
+    const mins = gMins({ from: $("grFrom").value, to: $("grTo").value });
+    $("grSum").textContent = c.open ? `${c.m.size + c.g.length} people · ${c.m.size} member${c.m.size === 1 ? "" : "s"}, ${c.g.length} other${c.g.length === 1 ? "" : "s"}${mins ? ` · ${hm(mins)}` : ""}` : c.why ? `Closed · ${whyName(c.why)}` : "Choose why it was closed";
+  }
+  // the members expected on a day; the ones not ticked are counted as didn't come
+  function grRoll(d) { return allMembers().filter((m) => onRoll(m, d)).sort((a, b) => String(a.name).localeCompare(String(b.name))); }
+  function addGuest(name) {
+    let n = String(name || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    if (!n || grCtx.g.some((x) => x.toLowerCase() === n.toLowerCase())) return;
+    // someone who came before keeps the spelling first used for them
+    for (const g of [...groundAll()].reverse()) { const k = (g.g || []).find((x) => x.toLowerCase() === n.toLowerCase()); if (k) { n = k; break; } }
+    grCtx.g.push(n); drawGround();
+  }
+  $("grDlg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"); if (!b || !grCtx) return;
+    if (b.dataset.gopen) { grCtx.open = b.dataset.gopen === "1"; drawGround(); }
+    else if (b.dataset.gw) { grCtx.why = b.dataset.gw; drawGround(); }
+    else if (b.dataset.gs) { grCtx.s.has(b.dataset.gs) ? grCtx.s.delete(b.dataset.gs) : grCtx.s.add(b.dataset.gs); drawGround(); }
+    else if (b.dataset.gm) { grCtx.m.has(b.dataset.gm) ? grCtx.m.delete(b.dataset.gm) : grCtx.m.add(b.dataset.gm); drawGround(); }
+    else if (b.dataset.gg != null) { grCtx.g.splice(+b.dataset.gg, 1); drawGround(); }
+    else if (b.dataset.gk) addGuest(b.dataset.gk);
+    else if (b.id === "grAll") { const d = /^\d{4}-\d{2}-\d{2}$/.test($("grDate").value) ? $("grDate").value : todayStr(); for (const m of grRoll(d)) grCtx.m.add(m.id); drawGround(); }
+    else if (b.id === "grNone") { grCtx.m.clear(); drawGround(); }
+  });
+  $("grGuestAdd").addEventListener("click", () => { addGuest($("grGuest").value); $("grGuest").value = ""; $("grGuest").focus(); });
+  $("grGuest").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); addGuest($("grGuest").value); $("grGuest").value = ""; } });
+  for (const id of ["grFrom", "grTo", "grDate"]) $(id).addEventListener("input", () => grCtx && drawGround());
+  $("grForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const c = grCtx; if (!c || !S.canWrite) return;
+    const err = (t) => { $("grErr").textContent = t; $("grErr").hidden = false; };
+    const date = $("grDate").value, from = $("grFrom").value, to = $("grTo").value, note = $("grNote").value.trim().replace(/\s+/g, " ").slice(0, 120);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return err("Choose the date.");
+    if (date > todayStr()) return err("That date hasn't come yet. Record a day after it happens.");
+    if (!c.open && !c.why) return err("Choose why the ground was closed.");
+    if (c.open && from && to && tMin(to) <= tMin(from)) return err("The finish time must be after the start time.");
+    if (c.open && !c.m.size && !c.g.length) return err("Tap the members who came (or add the others who came).");
+    const rec = c.open ? { date, open: true, from: from || "", to: to || "", s: [...c.s], m: [...c.m], a: grRoll(date).filter((m) => !c.m.has(m.id)).map((m) => m.id), g: [...c.g] } : { date, open: false, why: c.why };
+    if (note) rec.note = note;
+    const by = whoAmI(); if (by) rec.by = by;
+    writeDoc("ground/" + (c.id || "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), rec);
+    $("grDlg").close(); render();
+    toast(c.open ? `Saved ${longDate(date)}: ${c.m.size + c.g.length} people${gMins(rec) ? `, ${hm(gMins(rec))}` : ""}.` : `Saved ${longDate(date)}: ground closed (${whyName(c.why).toLowerCase()}).`);
+  });
+  $("grDel").addEventListener("click", () => {
+    const c = grCtx; if (!c || !c.id || !S.canWrite) return;
+    const g = groundAll().find((x) => x._id === c.id); if (!g) return;
+    const { _id, ...body } = g;
+    writeDoc("ground/" + c.id, null);
+    $("grDlg").close(); render();
+    toast(`Deleted ${longDate(g.date)}.`, () => { writeDoc("ground/" + c.id, body); render(); });
+  });
 
   /* ---------- More, and its pages ---------- */
   const rowHTML = (ic, title, note, attrs, right) => `<li><button type="button" class="row" ${attrs}><span class="row-ic">${icon(ic)}</span><span class="row-main"><b>${title}</b>${note ? `<small>${note}</small>` : ""}</span>${right || ""}${icon("chevron", "chev")}</button></li>`;
@@ -3339,6 +3603,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       ]],
       ["Club", [
         rowHTML("members", "Members list", `${memN} members · add, edit, inactive`, 'data-act="members"'),
+        rowHTML("clock", "Ground days", (() => { const G = groundMonth(y === TY ? y : y, y === TY ? TM : S.month); return G.recs.length ? `${MONTHS_FULL[G.i]}: open ${G.openDays} day${G.openDays === 1 ? "" : "s"}${G.shutDays ? ` · closed ${G.shutDays}` : ""}` : "When the ground was used, who came, or why it was closed"; })(), 'data-act="view" data-v="ground"'),
         rowHTML("megaphone", "Announcements", "Fee changes, reminders and invitations in English and Tamil, as a PDF", 'data-act="view" data-v="notices"'),
         rowHTML("gear", "Settings &amp; app style", "Monthly fee, signatures and the look of the app", 'data-act="settings"'),
       ]],
@@ -6517,6 +6782,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     else if (act === "mbr-rc") sendReceipt(b.dataset.id, +b.dataset.m, +b.dataset.k);
     else if (act === "mrep") { S.repMonth = +b.dataset.m; const changed = S.view !== "mreport"; S.view = "mreport"; try { localStorage.setItem("psc.view13", S.view); } catch (e) {} render(); if (changed) window.scrollTo(0, 0); }
     else if (act === "mrep-pdf") shareMonthReport("pdf");
+    else if (act === "gr-new") openGround(null);
+    else if (act === "gr-open") openGround(b.dataset.id);
     else if (act === "mrep-xlsx") shareMonthReport("xlsx");
     else if (act === "acct-sel") { const sel = $("acctMonth"); shareAccountSlip(sel ? +sel.value : S.month); }
     else if (act === "csv") { const c = document.getElementById("csvSave"); if (c) c.click(); else toast("Export for Excel works in the installed app."); }
@@ -6550,6 +6817,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   $("main").addEventListener("change", (ev) => {
     const id = ev.target.id;
     if (id === "mrepMonth") { S.repMonth = +ev.target.value; render(); return; }
+    if (id === "grMonth") { S.gMonth = +ev.target.value; render(); return; }
     if (id === "bMonth") S.bm = ev.target.value === "" ? null : +ev.target.value;
     else if (id === "bStatus") S.bs = ev.target.value;
     else if (id === "bPerson") S.bp = ev.target.value;
@@ -6620,7 +6888,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.19.4";
+  const APP_VERSION = "1.20.0";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
@@ -6734,7 +7002,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   const saveCfg = () => { if (cfg) writeLS(SYNC_KEY, JSON.stringify(cfg)); else { delLS(SYNC_KEY); delLS(BASE_KEY); } };
   // when each record last matched the online copy: tells "changed on this phone only" from "changed on both phones"
   const readBase = () => { try { return JSON.parse(readLS(BASE_KEY) || "{}") || {}; } catch (e) { return {}; } };
-  const saveBase = (st) => { const o = {}; for (const k in st || {}) if (st[k] && st[k]._u && CONFLICT_RE.test(k)) o[k] = st[k]._u; writeLS(BASE_KEY, JSON.stringify(o)); };
+  const saveBase = (st) => { const o = {}; for (const k in st || {}) if (st[k] && st[k]._u && (CONFLICT_RE.test(k) || k.startsWith("ground/"))) o[k] = st[k]._u; writeLS(BASE_KEY, JSON.stringify(o)); };
   const SY = { state: cfg ? "busy" : "off", msg: "", running: false, again: false, timer: null };
 
   const b64e = (str) => { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); };
@@ -6883,6 +7151,16 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     }
     return { ...newer, m, _u: Math.max(a._u || 0, b._u || 0) };
   }
+  // a ground day changed on both phones: the newer is used, with everyone either phone ticked, and the widest times
+  function mergeGround(a, b) {
+    const newer = (b._u || 0) >= (a._u || 0) ? b : a;
+    if (newer.open === false) return { ...newer, _u: Math.max(a._u || 0, b._u || 0) };
+    const uni = (x, y) => [...new Set([...(x || []), ...(y || [])])];
+    const g = []; for (const n of [...(a.g || []), ...(b.g || [])]) if (!g.some((x) => x.toLowerCase() === String(n).toLowerCase())) g.push(n);
+    const lo = [a.from, b.from].filter(Boolean).sort()[0] || "", hi = [a.to, b.to].filter(Boolean).sort().pop() || "";
+    const m = uni(a.m, b.m);
+    return { ...newer, from: lo, to: hi, m, a: uni(a.a, b.a).filter((id) => !m.includes(id)), s: uni(a.s, b.s), g, _u: Math.max(a._u || 0, b._u || 0) };
+  }
   // records that two phones can change at the same time: when both changed one since they last synced, the newer
   // change is used for now and both are kept (conflict/...) for someone to choose
   const CONFLICT_RE = /^(members|expenses|income|events|birthdays|handover|settings|notice)\//;
@@ -6895,6 +7173,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       let pick = a === undefined ? b : b === undefined ? a : (b._u || 0) >= (a._u || 0) ? b : a;
       if (a && b && k.startsWith("payments/") && live(a) && live(b) && JSON.stringify(a) !== JSON.stringify(b)) pick = mergePay(k, a, b, clashes);
       else if (a && b && k.startsWith("electricity/") && live(a) && live(b) && JSON.stringify(a) !== JSON.stringify(b)) pick = mergeElec(a, b);
+      else if (a && b && k.startsWith("ground/") && live(a) && live(b) && base && base[k] != null && (a._u || 0) > base[k] && (b._u || 0) > base[k] && JSON.stringify(a) !== JSON.stringify(b)) pick = mergeGround(a, b);
       else if (a && b && base && base[k] != null && CONFLICT_RE.test(k) && !/^(expenses|income)\/ev/.test(k)
         && (a._u || 0) > base[k] && (b._u || 0) > base[k] && !(a._r && a._r >= (b._u || 0)) && !(b._r && b._r >= (a._u || 0)) && canon(a) !== canon(b)) both.push({ path: k, a, b });
       out[k] = pick;
