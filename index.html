@@ -1761,7 +1761,13 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const DEFAULT_FEE = 650;
   const NOW = new Date();
-  const CY = NOW.getFullYear(), CM = NOW.getMonth();
+  // The club collects each month's fee from the 15th. Until then the month being collected, and the last month
+  // counted as due, is the one before (on 2 December: November). CY/CM = that month; TY/TM = today's calendar month,
+  // used for dates, cash in hand and the default date of a new bill.
+  const COLLECT_DAY = 15;
+  const collectingOf = (d) => (d.getDate() >= COLLECT_DAY ? { y: d.getFullYear(), m: d.getMonth() } : d.getMonth() ? { y: d.getFullYear(), m: d.getMonth() - 1 } : { y: d.getFullYear() - 1, m: 11 });
+  const TY = NOW.getFullYear(), TM = NOW.getMonth();
+  const { y: CY, m: CM } = collectingOf(NOW);
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1941,7 +1947,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   const getCollector = () => { try { return localStorage.getItem(COLLECTOR_KEY) || ""; } catch (e) { return ""; } };
   const setCollector = (v) => { try { localStorage.setItem(COLLECTOR_KEY, v); } catch (e) {} };
   function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
-  function dayLabel(t) { if (!t) return "Earlier"; const [y, mo, d] = t.split("-").map(Number); return `${d} ${MONTHS[mo - 1]}${y !== CY ? " " + y : ""}`; }
+  function dayLabel(t) { if (!t) return "Earlier"; const [y, mo, d] = t.split("-").map(Number); return `${d} ${MONTHS[mo - 1]}${y !== TY ? " " + y : ""}`; }
   const amt = (mid, i) => { const v = payMap(mid)[i]; return typeof v === "number" && v > 0 ? v : 0; };
   function elecMap() {
     const p = "electricity/" + S.year;
@@ -2125,8 +2131,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   }
   // Money paid in advance that was in hand at the end of month i of year y: everything received by then
   // (by its date, or the month it was recorded for when it has no date) that isn't used for month i or earlier.
-  function heldAt(y, i) {
-    const end = y * 12 + i;
+  function heldAt(y, i, upto) {
+    const end = y * 12 + i, recv = upto == null ? end : upto;
     let t = 0;
     for (const m of allMembers()) {
       const f = firstYear(m), r = payIndex()[m.id] || {};
@@ -2139,7 +2145,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
         for (let k = 0; k < 12; k++) {
           for (const p of partsAt(m.id, yy, k)) {
             const when = p.t && /^\d{4}-\d{2}/.test(p.t) ? (+p.t.slice(0, 4)) * 12 + (+p.t.slice(5, 7) - 1) : yy * 12 + k;
-            if (when <= end) received += p.a;
+            if (when <= recv) received += p.a;
           }
           if (cv && yy * 12 + k <= end) used += cv[k].covered;
         }
@@ -2260,8 +2266,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const spent = elecSum + expSum;
     // money in hand: everything collected minus everything spent, up to the end of this year (earlier years included)
     // cash actually held up to the end of this year (earlier years included); part of it may be paid ahead for later
-    const bal = cashBalanceBefore(S.year, 12), earlier = cashBalanceBefore(S.year, 0);
-    const ahead = S.year === CY ? heldAt(CY, CM) : bal - balanceBefore(S.year, 12);
+    const bal = cashBalanceBefore(S.year === CY ? TY : S.year, 12), earlier = cashBalanceBefore(S.year, 0);
+    const ahead = S.year === CY ? heldAt(CY, CM, TY * 12 + TM) : bal - balanceBefore(S.year, 12);
     let incYear = 0;
     for (let i = 0; i < 12; i++) incYear += incTotal(i);
     const thisMonth = (S.year === CY ? `Rs. ${fmt(monthTotal(CM))} in ${MONTHS_FULL[CM]}` : `in ${S.year}`) + (incYear ? ` · + ${rs(incYear)} other income` : "");
@@ -2493,7 +2499,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   function ntcDefaults(type) {
     const sch = feeSchedule(), nx = sch.find((e) => e.y * 12 + e.m > CY * 12 + CM);
     const next = CM === 11 ? { y: CY + 1, m: 0 } : { y: CY, m: CM + 1 };
-    const last = new Date(CY, CM + 1, 0), sunday = new Date(CY, CM, NOW.getDate() + ((7 - NOW.getDay()) % 7 || 7));
+    const endM = new Date(CY, CM + 1, 0), last = endM >= new Date(TY, TM, NOW.getDate()) ? endM : new Date(CY, CM + 1, COLLECT_DAY - 1), sunday = new Date(TY, TM, NOW.getDate() + ((7 - NOW.getDay()) % 7 || 7));
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const me = (settings().sig.text || whoAmI() || "").trim();
     if (type === "fee") { const at = nx || next; return { m: at.m, y: at.y, fee: nx ? nx.fee : 0, old: feeAt(at.m === 0 ? at.y - 1 : at.y, at.m === 0 ? 11 : at.m - 1) }; }
@@ -2781,7 +2787,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const y = S.year, i = S.month, mc = monthCollect(ms, i);
     const pct = mc.expected ? Math.min(100, Math.round((mc.collected / mc.expected) * 100)) : mc.collected ? 100 : 0;
     const R = 42, CIRC = 2 * Math.PI * R, dash = (CIRC * pct) / 100;
-    const nowLbl = y === CY && i === CM ? "This month" : `${MONTHS_FULL[i]}`;
+    const nowLbl = y === CY && i === CM ? "Collecting now" : `${MONTHS_FULL[i]}`;
     const ring = `<div class="ring" role="img" aria-label="${pct}% of ${MONTHS_FULL[i]}'s fees collected">
         <svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ringGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7E6BC"/><stop offset=".45" stop-color="#E2C58C"/><stop offset="1" stop-color="#B8914F"/></linearGradient></defs><circle class="ring-bg" cx="50" cy="50" r="${R}"/><circle class="ring-fg" cx="50" cy="50" r="${R}" style="--c:${CIRC.toFixed(1)};--d:${dash.toFixed(1)}" stroke-dasharray="${dash.toFixed(1)} ${CIRC.toFixed(1)}"/></svg>
         <span><b class="num">${pct}%</b><small>collected</small></span></div>`;
@@ -2815,7 +2821,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       </section>`;
     const quick = `<div class="quick-acts">
         <button type="button" data-act="view" data-v="month"><span>${icon("pay")}</span>Collect</button>
-        <button type="button" data-act="exp-add" data-m="${i}"${S.canWrite ? "" : " disabled"}><span>${icon("receipt")}</span>Expense</button>
+        <button type="button" data-act="exp-add" data-m="${y === TY ? TM : i}"${S.canWrite ? "" : " disabled"}><span>${icon("receipt")}</span>Expense</button>
         <button type="button" data-act="slips"><span>${icon("send")}</span>Slips</button>
         <button type="button" data-act="pdf"><span>${icon("download")}</span>Register</button>
       </div>`;
@@ -2942,7 +2948,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     for (const m of ms) { const d = dueOf(m, y), cv = coverage(m, y); received += d.paid; if (d.due > 0) { due += d.due; behind++; } yIn += cv.carryIn; yOut += cv.carryOut; }
     let applied = 0, income = 0, elecSum = 0, other = 0, elecN = 0, signed = 0;
     for (let k = 0; k < 12; k++) { applied += monthTotal(k); income += incTotal(k); const e = elec(k); elecSum += e.amount; if (e.amount > 0) elecN++; if (e.signed) signed++; other += expTotal(k); }
-    const cash = cashBalanceBefore(y, 12), ahead = y === CY ? heldAt(CY, CM) : cash - balanceBefore(y, 12);
+    const cash = cashBalanceBefore(y === CY ? TY : y, 12), ahead = y === CY ? heldAt(CY, CM, TY * 12 + TM) : cash - balanceBefore(y, 12);
     const inc = { donation: 0, event: 0, other: 0 };
     for (const x of incomeAll()) inc[x.src === "donation" ? "donation" : x.src === "event" ? "event" : "other"] += x.amount;
     const cat = { ground: 0, equipment: 0, event: 0, other: 0 };
@@ -3273,7 +3279,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     let total = 0; for (let k = 0; k < 12; k++) total += expTotal(k);
     const months = [];
     for (let k = 11; k >= 0; k--) { const xs = expensesIn(k); if (xs.length) months.push(`<section class="card grp-month"><div class="gm-head"><h3>${MONTHS_FULL[k]} ${y}</h3><b class="num">${rs(expTotal(k))}</b></div><ul class="exp-list">${xs.map(expItemHTML).join("")}</ul></section>`); }
-    const add = `<button type="button" class="btn primary" data-act="exp-add" data-m="${y === CY ? CM : 0}"${S.canWrite ? "" : " disabled"}>${icon("plus")}Add expense</button>`;
+    const add = `<button type="button" class="btn primary" data-act="exp-add" data-m="${y === TY ? TM : 0}"${S.canWrite ? "" : " disabled"}>${icon("plus")}Add expense</button>`;
     return `${subHead("Expenses", `${rs(total)} spent in ${y}${all.length ? ` · ${all.length} bill${all.length === 1 ? "" : "s"}` : ""}`, add)}
       ${months.length ? `<div class="stack">${months.join("")}</div>` : `<div class="card notice"><h2>No expenses in ${y}</h2><p>Tap <b>Add expense</b> to record grass cutting, petrol, equipment or anything the club pays for.</p></div>`}
       <p class="hint pad">Electricity bills are kept separately under <b>Electricity bills</b>. The date of an expense decides its month.</p>`;
@@ -4202,7 +4208,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   }
 
   /* ---------- cash count: the cash counted by hand against what the app works out ---------- */
-  const cashNow = () => cashBalanceBefore(CY, 12);
+  const cashNow = () => cashBalanceBefore(TY, 12);
   function cashCounts() { return scanDocs("cash/").filter((c) => c && typeof c.counted === "number").sort((a, b) => String(b.t).localeCompare(String(a.t))); }
   function openCash() {
     if (!S.canWrite) { toast("You can view this register, but you can't change it."); return; }
@@ -4225,12 +4231,12 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     ev.preventDefault();
     const raw = $("cashAmt").value.trim(), v = parseAmt(raw);
     if (!raw || !(v >= 0)) { $("cashErr").textContent = amtWhy(raw, "Enter the cash you counted in rupees, for example 4400."); $("cashErr").hidden = false; return; }
-    const exp = cashNow(), rec = { t: new Date().toISOString(), d: todayStr(), y: CY, counted: v, expected: exp, diff: v - exp };
+    const exp = cashNow(), rec = { t: new Date().toISOString(), d: todayStr(), y: TY, counted: v, expected: exp, diff: v - exp };
     const by = whoAmI(), note = $("cashNote").value.trim().slice(0, 80);
     if (by) rec.by = by;
     if (note) rec.note = note;
     writeDoc("cash/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec);
-    logChange({ k: "cash", act: "count", y: CY, a: v, old: exp });
+    logChange({ k: "cash", act: "count", y: TY, a: v, old: exp });
     $("cashDlg").close();
     render();
     toast(`Cash count saved: ${cashDiffTxt(v - exp).replace(" ✓", "")}.`);
@@ -4283,7 +4289,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     $("elecState").textContent = `Collected from members this month: Rs. ${fmt(monthTotal(i))}`;
     $("elecAmt").value = e.amount ? String(e.amount) : "";
     $("elecSigned").checked = e.signed;
-    $("elecDate").value = e.t || (S.year === CY && i === CM ? todayStr() : "");
+    $("elecDate").value = e.t || ((S.year === CY && i === CM) || (S.year === TY && i === TM) ? todayStr() : "");
     $("elecNote").value = e.note || "";
     $("elecErr").hidden = true;
     $("elecClear").hidden = !(e.amount || e.signed);
@@ -4465,7 +4471,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     $("expWhen").textContent = `${MONTHS_FULL[i]} ${S.year}`;
     $("expTitle").textContent = x ? "Edit expense" : "Add expense";
     expRows = x ? expItemsOf(x).map((it) => ({ d: it.d || "", a: String(it.a) })) : [{ d: "", a: "" }];
-    $("expDate").value = x && x.t ? x.t : (S.year === CY && i === CM ? todayStr() : `${S.year}-${String(i + 1).padStart(2, "0")}-01`);
+    $("expDate").value = x && x.t ? x.t : (S.year === TY && i === TM ? todayStr() : `${S.year}-${String(i + 1).padStart(2, "0")}-01`);
     $("expTo").value = x ? x.to || "" : "";
     $("expDel").hidden = !x;
     $("expErr").hidden = true;
@@ -6511,7 +6517,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.19.0";
+  const APP_VERSION = "1.19.1";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
@@ -7193,9 +7199,9 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   // The app can stay open for days. When the calendar month changes, it starts again, so "this month", "this year"
   // and the months counted as due all move on (otherwise a January payment could go into last year's sheet).
   function newMonthCheck() {
-    const d = new Date();
-    if (d.getFullYear() === CY && d.getMonth() === CM) return;
-    if ([...document.querySelectorAll("dialog")].some((x) => x.open)) { toast(`It's ${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()} now. Tap Refresh when you've finished.`, () => location.reload(), "Refresh"); return; }
+    const d = new Date(), c = collectingOf(d);
+    if (d.getFullYear() === TY && d.getMonth() === TM && c.y === CY && c.m === CM) return;
+    if ([...document.querySelectorAll("dialog")].some((x) => x.open)) { toast(`${c.m === CM && c.y === CY ? `It's ${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()} now` : `${MONTHS_FULL[c.m]} ${c.y} fees are now being collected`}. Tap Refresh when you've finished.`, () => location.reload(), "Refresh"); return; }
     location.reload();
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") newMonthCheck(); });
