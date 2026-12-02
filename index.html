@@ -817,6 +817,73 @@ input[type="text"], input[type="tel"], input[type="date"], input:not([type]), se
 
 /* Reports */
 .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* 1.19: reports dashboard and monthly report */
+.dash { display: grid; gap: 12px; margin-bottom: 18px; }
+.dash-note { margin: -2px 0 0; color: var(--muted); font-size: 13px; }
+.rcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 760px) { .rcards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rcard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; min-width: 0; }
+.rcard .lbl { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.rcard b { display: block; margin-top: 3px; font-family: var(--f-display); font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcard b.neg { color: var(--due); }
+.rcard small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.rcard .cmp { margin-top: 5px; font-weight: 600; }
+.rcard .cmp.up { color: var(--ok); } .rcard .cmp.down { color: var(--due); }
+.rcharts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 900px) { .rcharts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rchart-card { padding: 14px 16px; }
+.rchart-card h3 { margin: 0; font-family: var(--f-title); font-size: 18px; font-weight: 700; }
+.rchart-card .sub { margin: 2px 0 10px; color: var(--muted); font-size: 12.5px; }
+.rchart { display: block; width: 100%; height: auto; overflow: visible; }
+.rchart .g { stroke: var(--line); stroke-width: .6; }
+.rchart .b { stroke: var(--line-strong); stroke-width: .8; }
+.rchart .z { stroke: var(--due); stroke-width: .8; stroke-dasharray: 2 2; }
+.rchart .ax { font-size: 8.5px; fill: var(--muted); font-weight: 600; font-family: var(--f-body); }
+.rchart .vl { font-size: 9px; fill: var(--ink); font-weight: 700; font-family: var(--f-body); }
+.rchart .mcol { cursor: pointer; outline: none; }
+.rchart .mcol .hit { fill: transparent; }
+.rchart .mcol:hover .hit, .rchart .mcol:focus .hit { fill: var(--surface-2); }
+.rchart .mcol.is-now .ax { fill: var(--brand); }
+.rchart .ln { fill: none; stroke: var(--brand); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.rchart .dot { fill: var(--surface); stroke: var(--brand); stroke-width: 1.3; }
+.rchart .dot.neg { stroke: var(--due); }
+.c-subs { fill: var(--chart-in); } .s-subs { stroke: var(--chart-in); }
+.c-inc { fill: var(--adv); } .s-inc { stroke: var(--adv); }
+.c-ev { fill: var(--ok); } .s-ev { stroke: var(--ok); }
+.c-elec { fill: var(--chart-out); } .s-elec { stroke: var(--chart-out); }
+.c-oth { fill: var(--warn); } .s-oth { stroke: var(--warn); }
+.c-equip { fill: var(--ok); } .s-equip { stroke: var(--ok); }
+.c-evx { fill: var(--adv); } .s-evx { stroke: var(--adv); }
+.c-misc { fill: var(--muted); } .s-misc { stroke: var(--muted); }
+.s-none { stroke: var(--line); }
+i.c-subs { background: var(--chart-in); } i.c-inc { background: var(--adv); } i.c-ev { background: var(--ok); } i.c-elec { background: var(--chart-out); }
+i.c-oth { background: var(--warn); } i.c-equip { background: var(--ok); } i.c-evx { background: var(--adv); } i.c-misc { background: var(--muted); }
+.rlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); font-weight: 600; }
+.rlegend i, .dlegend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+.donut { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: center; }
+.donut svg { width: 118px; height: 118px; display: block; }
+.donut .dn-v { font-family: var(--f-display); font-size: 6.4px; font-weight: 700; fill: var(--ink); }
+.donut .dn-l { font-size: 3.4px; fill: var(--muted); font-weight: 600; }
+.dlegend { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; min-width: 0; }
+.dlegend li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 6px; align-items: baseline; font-size: 13px; }
+.dlegend li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlegend li b { font-variant-numeric: tabular-nums; }
+.dlegend li small { grid-column: 2 / 4; color: var(--muted); font-size: 11.5px; margin-top: -4px; }
+.rep-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.rep-bar select { height: 40px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); padding: 0 10px; font: inherit; font-weight: 600; }
+.rep-sec { padding: 14px 16px; margin-bottom: 12px; }
+.rep-sec h3 { margin: 0 0 8px; font-family: var(--f-title); font-size: 18px; font-weight: 700; }
+.rep-tbl { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rep-tbl td, .rep-tbl th { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rep-tbl th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.rep-tbl td.r, .rep-tbl th.r { text-align: right; white-space: nowrap; }
+.rep-tbl tr.tot td { font-weight: 700; border-bottom: 2px solid var(--line-strong); }
+.rep-tbl tr.big td { font-weight: 700; font-size: 15px; }
+.rep-tbl td small { display: block; color: var(--muted); font-size: 12px; }
+.rep-tbl .neg { color: var(--due); }
+.rep-empty { color: var(--muted); font-size: 13.5px; margin: 4px 0; }
+.rep-apv { margin-top: 10px; font-size: 13px; font-weight: 600; }
+.rep-apv.ok { color: var(--ok); } .rep-apv.due { color: var(--due); } .rep-apv.wait { color: var(--muted); }
 .tile { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px 14px; padding: 16px; align-items: start; }
 .tile-ic { grid-row: span 2; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
 .tile-ic .ic { width: 22px; height: 22px; }
@@ -1715,7 +1782,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   // the calendar day of a saved time, in this phone's time zone (Sri Lanka), e.g. "2026-11-24"
   const localDay = (iso) => { const d = new Date(iso); return isNaN(d) ? String(iso || "").slice(0, 10) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-  const VIEWS = ["home", "members", "month", "year", "more", "bday", "expenses", "elec", "income", "history", "bills", "notices"];
+  const VIEWS = ["home", "members", "month", "year", "more", "bday", "expenses", "elec", "income", "history", "bills", "notices", "mreport"];
   let savedView = null;
   try { savedView = localStorage.getItem("psc.view13"); } catch (e) {}   // a new key, so everyone opens on Home once after the redesign
 
@@ -2085,7 +2152,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   /* ---------- rendering ---------- */
   // Sections: Home, Members, Payments (the month view), Reports (the whole-year sheet and documents) and More.
   // More opens further pages: events and birthdays, expenses, electricity and other income.
-  const TAB_OF = { bday: "more", expenses: "more", elec: "more", income: "more", history: "more", bills: "more", notices: "more" };
+  const TAB_OF = { bday: "more", expenses: "more", elec: "more", income: "more", history: "more", bills: "more", notices: "more", mreport: "year" };
   const NAV_TABS = [["tabHome", "home"], ["tabMembers", "members"], ["tabMonth", "month"], ["tabYear", "year"], ["tabMore", "more"]];
   let lastView = "", enterTimer = null;
   function render() {
@@ -2146,6 +2213,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       return;
     }
     if ($("mbrDlg").open) renderMbr();
+    if (S.view === "mreport") { main.innerHTML = mreportHTML(); return; }
     // keep the user's own sideways scroll across live updates; only re-centre when the month, year or view changes
     const prevBar = main.querySelector(".months, .sheet-wrap");
     const keepLeft = prevBar ? prevBar.scrollLeft : 0;
@@ -2847,6 +2915,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   function reportsHTML(ms) {
     const y = S.year, i = S.month;
     const tiles = [
+      tileHTML("statement", "Monthly report", "The month's statement, who still owes, bills and income · PDF or Excel", `<span class="inrow"><button type="button" class="btn primary" data-act="mrep" data-m="${i}">Open ${MONTHS[i]} ${y}</button></span>`),
       tileHTML("doc", "Yearly register", `Every member, month by month, with both signatures`, sendAs() === "picture"
         ? `<span class="inrow"><button type="button" class="btn primary" data-act="pdf">${icon("send")}Share picture</button><button type="button" class="btn" data-act="pdf-file">${icon("download")}PDF</button></span>`
         : `<button type="button" class="btn primary" data-act="pdf">${icon("download")}Download PDF</button>`),
@@ -2857,8 +2926,309 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       tileHTML("table", "Export for Excel", "Every payment as a .csv file", `<button type="button" class="btn" data-act="csv">Export CSV</button>`),
       tileHTML("check", "Bills &amp; receipts", "Find any bill, check it's genuine, share it again", `<span class="inrow"><button type="button" class="btn" data-act="view" data-v="bills">Open</button><button type="button" class="btn" data-act="verify">Check a bill</button></span>`),
     ];
-    return `${pageHead("Reports", `Documents and the full register for ${y}`)}<div class="tiles">${tiles.join("")}</div>
+    return `${pageHead("Reports", `Overview, documents and the full register for ${y}`)}${dashHTML(ms)}<div class="sec-head"><h3>Reports and documents</h3></div><div class="tiles">${tiles.join("")}</div>
       <div class="sec-head"><h3>Register ${y}</h3><span>Tap any box to change it</span></div>${yearHTML(ms)}`;
+  }
+
+
+  /* ---------- Reports & Analytics (1.19): every figure comes from the calculations above ---------- */
+  // money words for charts: 12500 -> "12.5k"
+  const kRs = (n) => { const a = Math.abs(n), s = n < 0 ? "−" : ""; return a >= 1e6 ? `${s}${+(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${s}${+(a / 1e3).toFixed(1)}k` : `${s}${fmt(a)}`; };
+  const pubName = (m) => (m.private ? "Private member" : m.name);
+  // the viewed year's figures, from the same functions as Home, the register and the monthly account
+  function dashFigs(ms) {
+    const y = S.year;
+    let received = 0, due = 0, behind = 0, yIn = 0, yOut = 0;
+    for (const m of ms) { const d = dueOf(m, y), cv = coverage(m, y); received += d.paid; if (d.due > 0) { due += d.due; behind++; } yIn += cv.carryIn; yOut += cv.carryOut; }
+    let applied = 0, income = 0, elecSum = 0, other = 0, elecN = 0, signed = 0;
+    for (let k = 0; k < 12; k++) { applied += monthTotal(k); income += incTotal(k); const e = elec(k); elecSum += e.amount; if (e.amount > 0) elecN++; if (e.signed) signed++; other += expTotal(k); }
+    const cash = cashBalanceBefore(y, 12), ahead = y === CY ? heldAt(CY, CM) : cash - balanceBefore(y, 12);
+    const inc = { donation: 0, event: 0, other: 0 };
+    for (const x of incomeAll()) inc[x.src === "donation" ? "donation" : x.src === "event" ? "event" : "other"] += x.amount;
+    const cat = { ground: 0, equipment: 0, event: 0, other: 0 };
+    for (const x of expensesAll()) cat[cat[x.cat] != null ? x.cat : "other"] += x.amount;
+    return { y, received, applied, income, elec: elecSum, other, spent: elecSum + other, cash, ahead, due, behind, yIn, yOut, inc, cat, elecN, signed };
+  }
+  // another year's totals for the same months (used only to compare with the viewed year)
+  function yearTotals(y, upto) {
+    const raw = rawView() || {};
+    let received = 0, applied = 0, income = 0, elecT = 0, other = 0;
+    for (const m of allMembers()) { const cv = coverage(m, y); for (let k = 0; k <= upto; k++) { received += cashOf(m.id, y, k); applied += cv[k].covered; } }
+    for (const key in raw) {
+      const d = raw[key];
+      if (!d || d._deleted || d.year !== y) continue;
+      if (key.startsWith("income/") && Number.isInteger(d.month) && d.month <= upto && d.amount > 0) income += d.amount;
+      if (key.startsWith("expenses/") && Number.isInteger(d.month) && d.month <= upto && d.amount > 0) other += d.amount;
+      if (key.startsWith("electricity/")) for (const mk in d.m || {}) { const e = d.m[mk]; if (+mk <= upto && e && e.amount > 0) elecT += e.amount; }
+    }
+    return { received, applied, income, elec: elecT, other, spent: elecT + other };
+  }
+  // the months shown on the charts: from the club's start to this month (a past year: all of it)
+  function repMonths(y) {
+    const st = settings().start, last = y < CY ? 11 : y > CY ? -1 : CM, out = [];
+    for (let k = 0; k <= last; k++) if (y > st.y || (y === st.y && k >= st.m)) out.push(k);
+    return out;
+  }
+  function barsSVG(y) {
+    const W = 340, H = 168, top = 16, bot = 20, ch = H - top - bot, gw = (W - 4) / 12, bw = Math.min(9, gw * 0.3);
+    const st = settings().start;
+    const rows = MONTHS.map((mn, k) => ({ k, pre: y < st.y || (y === st.y && k < st.m), subs: monthTotal(k), inc: incTotal(k), el: elec(k).amount, oth: expTotal(k) }));
+    const max = Math.max(1, ...rows.map((r) => Math.max(r.subs + r.inc, r.el + r.oth)));
+    let s = `<line x1="0" x2="${W}" y1="${top}" y2="${top}" class="g"/><line x1="0" x2="${W}" y1="${top + ch / 2}" y2="${top + ch / 2}" class="g"/><text x="${W}" y="${top - 5}" text-anchor="end" class="ax">${kRs(max)}</text>`;
+    for (const r of rows) {
+      const x0 = 2 + gw * r.k, cx = x0 + gw / 2, base = top + ch;
+      let yy = base, g = "";
+      const bar = (x, v, cls) => { if (!(v > 0)) return ""; const hh = Math.max(1.5, (v / max) * ch); yy -= hh; return `<rect x="${x.toFixed(2)}" y="${yy.toFixed(2)}" width="${bw.toFixed(2)}" height="${hh.toFixed(2)}" rx="1.2" class="${cls}"/>`; };
+      g += bar(cx - bw - 0.8, r.subs, "c-subs"); g += bar(cx - bw - 0.8, r.inc, "c-inc");
+      yy = base; g += bar(cx + 0.8, r.el, "c-elec"); g += bar(cx + 0.8, r.oth, "c-oth");
+      const tip = r.pre ? `${MONTHS_FULL[r.k]}: before the club started recording` : `${MONTHS_FULL[r.k]}: subscriptions ${rs(r.subs)}, other income ${rs(r.inc)}, electricity ${rs(r.el)}, other bills ${rs(r.oth)}`;
+      s += `<g class="mcol${y === CY && r.k === CM ? " is-now" : ""}" data-act="mrep" data-m="${r.k}" role="button" tabindex="0" aria-label="${esc(tip)}"><title>${esc(tip)}</title><rect class="hit" x="${x0.toFixed(2)}" y="0" width="${gw.toFixed(2)}" height="${H}" rx="3"/>${g}<text x="${cx.toFixed(2)}" y="${H - 6}" text-anchor="middle" class="ax">${MONTHS[r.k]}</text></g>`;
+    }
+    s += `<line x1="0" x2="${W}" y1="${top + ch}" y2="${top + ch}" class="b"/>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="rchart" role="img" aria-label="Money in and out for each month of ${y}">${s}</svg>`;
+  }
+  function donutHTML(parts, label, what) {
+    const tot = parts.reduce((t, p) => t + p.v, 0), R = 15.9155;
+    let off = 25, segs = "";
+    if (tot > 0) for (const p of parts) { if (!(p.v > 0)) continue; const len = (p.v / tot) * 100; segs += `<circle r="${R}" cx="21" cy="21" fill="none" class="s-${p.c}" stroke-width="5.4" stroke-dasharray="${len.toFixed(3)} ${(100 - len).toFixed(3)}" stroke-dashoffset="${off.toFixed(3)}"><title>${esc(p.l)}: ${rs(p.v)}</title></circle>`; off -= len; }
+    const list = parts.filter((p) => p.v > 0 || p.keep).map((p) => `<li><i class="c-${p.c}"></i><span>${esc(p.l)}</span><b>${rs(p.v)}</b>${tot > 0 ? `<small>${Math.round((p.v / tot) * 100)}%${p.note ? ` · ${esc(p.note)}` : ""}</small>` : ""}</li>`).join("");
+    return `<div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="${esc(what)}"><circle r="${R}" cx="21" cy="21" fill="none" class="s-none" stroke-width="5.4"/>${segs}<text x="21" y="21.6" text-anchor="middle" class="dn-v">${kRs(tot)}</text><text x="21" y="26.4" text-anchor="middle" class="dn-l">${esc(label)}</text></svg><ul class="dlegend">${list || `<li><span>Nothing recorded yet</span></li>`}</ul></div>`;
+  }
+  // cash in hand at the end of each month: the monthly account's last line (balance in hand + paid in advance)
+  function cashLineSVG(y) {
+    const ks = repMonths(y);
+    if (!ks.length) return `<p class="rep-empty">No months to show for ${y} yet.</p>`;
+    const pts = ks.map((k) => { const f = monthFigs(k); return { k, v: f.close + f.held }; });
+    const W = 340, H = 150, top = 18, bot = 20, left = 6, right = 6, ch = H - top - bot, gw = (W - left - right) / 12;
+    const lo = Math.min(0, ...pts.map((p) => p.v)), hi = Math.max(1, ...pts.map((p) => p.v)), Y = (v) => top + ch - ((v - lo) / (hi - lo || 1)) * ch, X = (k) => left + gw * k + gw / 2;
+    let s = `<line x1="0" x2="${W}" y1="${top}" y2="${top}" class="g"/><text x="0" y="${top - 5}" class="ax">${kRs(hi)}</text>`;
+    s += lo < 0 ? `<line x1="0" x2="${W}" y1="${Y(0).toFixed(2)}" y2="${Y(0).toFixed(2)}" class="z"/>` : `<line x1="0" x2="${W}" y1="${(top + ch).toFixed(2)}" y2="${(top + ch).toFixed(2)}" class="b"/>`;
+    s += `<path class="ln" d="${pts.map((p, n) => `${n ? "L" : "M"}${X(p.k).toFixed(2)} ${Y(p.v).toFixed(2)}`).join(" ")}"/>`;
+    for (const p of pts) s += `<g class="mcol${y === CY && p.k === CM ? " is-now" : ""}" data-act="mrep" data-m="${p.k}" role="button" tabindex="0" aria-label="${MONTHS_FULL[p.k]}: cash in hand ${esc(rs(p.v))}"><title>${MONTHS_FULL[p.k]}: ${esc(rs(p.v))}</title><rect class="hit" x="${(X(p.k) - gw / 2).toFixed(2)}" y="0" width="${gw.toFixed(2)}" height="${H}" rx="3"/><circle cx="${X(p.k).toFixed(2)}" cy="${Y(p.v).toFixed(2)}" r="2.4" class="dot${p.v < 0 ? " neg" : ""}"/></g>`;
+    const last = pts[pts.length - 1];
+    s += `<text x="${Math.min(W - 2, X(last.k) + 4).toFixed(2)}" y="${(Y(last.v) - 6).toFixed(2)}" text-anchor="${X(last.k) > W - 40 ? "end" : "start"}" class="vl">${kRs(last.v)}</text>`;
+    for (let k = 0; k < 12; k++) s += `<text x="${X(k).toFixed(2)}" y="${H - 6}" text-anchor="middle" class="ax">${MONTHS[k]}</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="rchart" role="img" aria-label="Cash in hand at the end of each month of ${y}">${s}</svg>`;
+  }
+  function dashHTML(ms) {
+    const D = dashFigs(ms), y = D.y, upto = y === CY ? CM : 11;
+    const P = y <= CY ? yearTotals(y - 1, upto) : null, hasP = P && (P.received || P.applied || P.income || P.spent);
+    const span = upto === 11 ? String(y - 1) : `${MONTHS[0]}–${MONTHS[upto]} ${y - 1}`;
+    const now = y === CY ? yearTotals(y, upto) : null;
+    const cmp = (k, goodUp) => {
+      if (!hasP || y > CY) return "";
+      const a = (now || D)[k], b = P[k], d = a - b;
+      if (!d) return `<small class="cmp">Same as ${span}</small>`;
+      return `<small class="cmp ${(d > 0) === goodUp ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${rs(Math.abs(d))} vs ${span}</small>`;
+    };
+    const card = (lbl, v, sub, extra, neg) => `<div class="rcard"><span class="lbl">${lbl}</span><b class="num${neg ? " neg" : ""}">${v < 0 ? "−" : ""}${rs(Math.abs(v))}</b><small>${sub}</small>${extra || ""}</div>`;
+    const appliedSub = D.yIn || D.yOut ? [D.yIn ? `+ ${rs(D.yIn)} paid before ${y}` : "", D.yOut ? `${rs(D.yOut)} moves to ${y + 1}` : ""].filter(Boolean).join(" · ") : `Fees covered by ${y}'s money`;
+    const cards = [
+      card("Received from members", D.received, `Cash recorded for ${y}'s months`, cmp("received", true)),
+      card("Applied to months", D.applied, appliedSub, cmp("applied", true)),
+      card("Other income", D.income, `Donations ${rs(D.inc.donation)} · events ${rs(D.inc.event)}`, cmp("income", true)),
+      card("Spent", D.spent, `Electricity ${rs(D.elec)} · other ${rs(D.other)}`, cmp("spent", false)),
+      card("Electricity", D.elec, `${D.elecN} bill${D.elecN === 1 ? "" : "s"} · ${D.signed} signed`, cmp("elec", false)),
+      card("Cash in hand", D.cash, y === CY ? "Everything received minus everything spent, to date" : `At the end of ${y}`, "", D.cash < 0),
+      card("Paid in advance", D.ahead, "Part of cash in hand, for later months", ""),
+      card("Still due", D.due, y > CY ? "Nothing due yet" : D.behind ? `${D.behind} member${D.behind > 1 ? "s" : ""} behind · ${countedLabel(y)} counted` : "Everyone is paid up", ""),
+    ];
+    const incParts = [{ c: "subs", l: "Subscriptions", v: D.applied, note: "applied to the year's months", keep: 1 }, { c: "inc", l: "Donations", v: D.inc.donation }, { c: "ev", l: "Event money left over", v: D.inc.event }, { c: "misc", l: "Other", v: D.inc.other }];
+    const expParts = [{ c: "elec", l: "Electricity", v: D.elec, keep: 1 }, { c: "oth", l: catName("ground"), v: D.cat.ground }, { c: "equip", l: catName("equipment"), v: D.cat.equipment }, { c: "evx", l: catName("event"), v: D.cat.event }, { c: "misc", l: "Other", v: D.cat.other }];
+    return `<section class="dash" aria-label="Financial overview for ${y}">
+      <div class="sec-head"><h3>Overview ${y}</h3><span>${y === CY ? `To ${MONTHS_FULL[CM]} ${y}` : y < CY ? "Whole year" : "Year not started"}</span></div>
+      <div class="rcards">${cards.join("")}</div>
+      <div class="rcharts">
+        <section class="card rchart-card"><h3>Money in and out</h3><p class="sub">Tap a month to open its report</p>${barsSVG(y)}
+          <ul class="rlegend"><li><i class="c-subs"></i>Subscriptions</li><li><i class="c-inc"></i>Other income</li><li><i class="c-elec"></i>Electricity</li><li><i class="c-oth"></i>Other bills</li></ul></section>
+        <section class="card rchart-card"><h3>Cash in hand</h3><p class="sub">At the end of each month (monthly account)</p>${cashLineSVG(y)}</section>
+        <section class="card rchart-card"><h3>Where the money came from</h3><p class="sub">${y}</p>${donutHTML(incParts, "money in", `Money in for ${y}`)}</section>
+        <section class="card rchart-card"><h3>Where the money went</h3><p class="sub">${y}</p>${donutHTML(expParts, "spent", `Money spent in ${y}`)}</section>
+      </div>
+    </section>`;
+  }
+
+  /* ---------- the monthly report ---------- */
+  function mrepData(i) {
+    const y = S.year, f = monthFigs(i), st = monthStats(i), e = elec(i), ms = yearMembers(), fee = feeAt(y, i);
+    const rows = [], due = [], extra = [];
+    for (const m of ms) {
+      const c = cov(m, i), d = dueOf(m, y), owed = isOwed(m, y, i);
+      const status = m.removed && !c.covered && !c.cash ? "Left" : c.skip ? (c.off ? "Inactive" : m.removed ? "Left" : "No fee") : c.covered >= fee ? (c.cash > 0 ? "Paid in full" : "Covered by extra paid earlier") : c.covered > 0 ? (c.cash > 0 ? "Part paid" : "Part covered by extra") : owed ? "Not paid" : "No fee";
+      rows.push({ m, status, fee: c.skip ? 0 : fee, cash: c.cash, covered: c.covered, cout: c.cout, due: d.due });
+      if (owed && c.covered < fee) due.push({ m, paid: c.covered, short: fee - c.covered, total: d.due > 0 ? d.due : 0 });
+      if (c.cout > 0) extra.push({ m, amount: c.cout });
+    }
+    const a = approvalOf(y, i);
+    return { y, i, fee, f, st, e, rows, due, extra, exps: expensesIn(i), incs: incomeIn(i), a, changed: a ? approvalDiff(a, i) : [], ahead: y > CY || (y === CY && i > CM) };
+  }
+  const MREP_LINES = [["open", "Brought forward", ""], ["collected", "Subscriptions applied to the month", "+"], ["income", "Other income", "+"], ["elec", "Electricity bill", "−"], ["other", "Other bills", "−"], ["close", "Balance in hand", "="], ["held", "Paid in advance", "+"], ["cash", "Cash in hand", "="]];
+  const mrepVal = (f, k) => (k === "cash" ? f.close + f.held : f[k]);
+  const sRs = (n) => `${n < 0 ? "−" : ""}${rs(Math.abs(n))}`;
+  function apvText(D) {
+    if (D.ahead) return { cls: "wait", t: "This month hasn't been reached yet." };
+    if (!D.a) return { cls: "wait", t: "Not approved yet." };
+    const when = longDate(localDay(D.a.t));
+    return D.changed.length ? { cls: "due", t: `Changed after approval (approved by ${D.a.by || "someone"} on ${when}): ${D.changed.map((c) => `${FIG_NAMES[c.k]} ${rs(c.was)} → ${rs(c.now)}`).join("; ")}` } : { cls: "ok", t: `Approved by ${D.a.by || "someone"} on ${when}.` };
+  }
+  function mreportHTML() {
+    const i = Number.isInteger(S.repMonth) ? S.repMonth : S.month, D = mrepData(i), y = D.y, f = D.f, st = D.st;
+    const head = `<div class="page-head sub"><button type="button" class="back" data-act="view" data-v="year">${icon("back")}<span>Reports</span></button><div class="ph-row"><div><h2 class="page-title">Monthly report</h2><p class="page-note">${MONTHS_FULL[i]} ${y} · fee ${rs(D.fee)}</p></div></div></div>
+      <div class="rep-bar"><select id="mrepMonth" aria-label="Month">${MONTHS_FULL.map((mn, k) => `<option value="${k}"${k === i ? " selected" : ""}>${mn} ${y}</option>`).join("")}</select>
+        <button type="button" class="btn primary" data-act="mrep-pdf">${icon("download")}PDF</button><button type="button" class="btn" data-act="mrep-xlsx">${icon("table")}Excel</button></div>`;
+    const stmt = MREP_LINES.map(([k, l, sg]) => { const v = mrepVal(f, k); return `<tr class="${k === "close" ? "tot" : k === "cash" ? "big" : ""}"><td>${sg ? `${sg} ` : ""}${l}</td><td class="r${v < 0 ? " neg" : ""}">${sRs(v)}</td></tr>`; }).join("");
+    const ap = apvText(D);
+    const owedN = D.rows.filter((r) => isOwed(r.m, y, i)).length;
+    const mem = `<table class="rep-tbl"><tr><td>Members charged this month</td><td class="r">${owedN}</td></tr><tr><td>Paid in full</td><td class="r">${st.full}</td></tr><tr><td>Part paid</td><td class="r">${st.partN}${st.partSum ? ` · ${rs(st.partSum)}` : ""}</td></tr><tr><td>Not paid in full</td><td class="r">${st.shortN}${st.shortSum ? ` · ${rs(st.shortSum)} short` : ""}</td></tr>
+      <tr><td>Money recorded for ${MONTHS_FULL[i]}<small>cash paid for this month</small></td><td class="r">${rs(st.cashIn)}</td></tr><tr><td>Applied to ${MONTHS_FULL[i]}<small>${st.fromEarlier ? `includes ${rs(st.fromEarlier)} paid extra earlier` : "up to the fee for each member"}</small></td><td class="r">${rs(st.collected)}</td></tr><tr><td>Extra moving to later months</td><td class="r">${rs(st.extra)}</td></tr></table>`;
+    const nm = (m) => `${esc(m.name)}${m.private ? lockMark(m) : ""}`;
+    const dueT = D.due.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Paid</th><th class="r">Short</th><th class="r">Owes in all</th></tr>${D.due.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.paid)}</td><td class="r neg">${rs(r.short)}</td><td class="r">${r.total ? rs(r.total) : "-"}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td></td><td class="r neg">${rs(D.due.reduce((t, r) => t + r.short, 0))}</td><td></td></tr></table>` : `<p class="rep-empty">${D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it."}</p>`;
+    const extT = D.extra.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Moves on</th></tr>${D.extra.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.amount)}</td></tr>`).join("")}</table>` : `<p class="rep-empty">No extra money moves on from ${MONTHS_FULL[i]}.</p>`;
+    const bills = [];
+    if (D.e.amount > 0) bills.push(`<tr><td>Electricity bill<small>${D.e.signed ? "Signed" : "Not signed yet"}${D.e.t ? ` · ${esc(longDate(D.e.t))}` : ""}</small></td><td class="r">${rs(D.e.amount)}</td></tr>`);
+    for (const x of D.exps) bills.push(`<tr><td>${esc(x.desc || catName(x.cat))}<small>${esc(catName(x.cat))}${x.t ? ` · ${esc(longDate(x.t))}` : ""}${x.no ? ` · ${esc(x.no)}` : ""}${x.chk ? " · checked" : ""}</small></td><td class="r">${rs(x.amount)}</td></tr>`);
+    const billT = bills.length ? `<table class="rep-tbl">${bills.join("")}<tr class="tot"><td>Total spent</td><td class="r">${rs(D.e.amount + D.exps.reduce((t, x) => t + x.amount, 0))}</td></tr></table>` : `<p class="rep-empty">No bills in ${MONTHS_FULL[i]}.</p>`;
+    const incT = D.incs.length ? `<table class="rep-tbl">${D.incs.map((x) => `<tr><td>${esc(x.desc || (x.from ? `From ${x.from}` : "Income"))}<small>${x.src === "donation" ? "Donation" : x.src === "event" ? "Event" : "Other"}${x.t ? ` · ${esc(longDate(x.t))}` : ""}${x.no ? ` · ${esc(x.no)}` : ""}</small></td><td class="r">${rs(x.amount)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td class="r">${rs(D.incs.reduce((t, x) => t + x.amount, 0))}</td></tr></table>` : `<p class="rep-empty">No other income in ${MONTHS_FULL[i]}.</p>`;
+    return `${head}
+      <section class="card rep-sec"><h3>Financial statement</h3><table class="rep-tbl">${stmt}</table><p class="rep-apv ${ap.cls}">${esc(ap.t)}</p></section>
+      <section class="card rep-sec"><h3>Members</h3>${mem}</section>
+      <section class="card rep-sec"><h3>Still to pay for ${MONTHS_FULL[i]}</h3>${dueT}</section>
+      <section class="card rep-sec"><h3>Paid ahead</h3>${extT}</section>
+      <section class="card rep-sec"><h3>Bills</h3>${billT}</section>
+      <section class="card rep-sec"><h3>Other income</h3>${incT}</section>`;
+  }
+  // A4 PDF of the monthly report (same figures as the screen and the monthly account)
+  function buildMonthReportPdf(i) {
+    const C = PDF_C, { jsPDF } = window.jspdf, D = mrepData(i), y = D.y, f = D.f, st = D.st;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const W = 210, H = 297, M = 14, mName = `${MONTHS_FULL[i]} ${y}`;
+    slipWatermark(doc, W, 100, 120);
+    slipHeader(doc, W, M, `Monthly report  ·  ${mName}`);
+    const money = (n) => `Rs. ${n < 0 ? "-" : ""}${fmt(Math.abs(n))}`;
+    const base = { font: "helvetica", fontSize: 8.8, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.5, bottom: 1.5, left: 2.5, right: 2.5 }, fillColor: false };
+    const title = (t, yy) => { doc.setFont("helvetica", "bold"); doc.setFontSize(8.2); doc.setTextColor(...C.GOLDD); doc.text(t.toUpperCase(), M, yy); return yy + 2.5; };
+    let ty = title("Financial statement", 44);
+    doc.autoTable({
+      startY: ty, margin: { left: M, right: M }, theme: "plain", tableWidth: 120,
+      body: MREP_LINES.map(([k, l, sg]) => [sg === "−" ? "\u2013" : sg, l, money(mrepVal(f, k))]),
+      styles: { ...base, fontSize: 9.6 }, columnStyles: { 0: { cellWidth: 7, halign: "center", fontStyle: "bold", textColor: C.BROWN }, 2: { halign: "right", cellWidth: 34 } },
+      didParseCell: (c) => { if (c.section === "body" && (c.row.index === 5 || c.row.index === 7)) { c.cell.styles.fontStyle = "bold"; c.cell.styles.fillColor = C.CREAM; } if (c.section === "body" && c.column.index === 2 && mrepVal(f, MREP_LINES[c.row.index][0]) < 0) c.cell.styles.textColor = C.RED; },
+    });
+    // the month at a glance, beside the statement
+    const gx = M + 128, gw = W - M - gx;
+    doc.setFillColor(...C.CREAM); doc.roundedRect(gx, ty, gw, 62, 2, 2, "F");
+    const glance = [["Monthly fee", money(D.fee)], ["Paid in full", String(st.full)], ["Part paid", `${st.partN}${st.partSum ? ` (${money(st.partSum)})` : ""}`], ["Not paid in full", String(st.shortN)], ["Short this month", money(st.shortSum)], ["Recorded for the month", money(st.cashIn)], ["Extra moving on", money(st.extra)]];
+    let gy = ty + 6;
+    for (const [l, v] of glance) { doc.setFont("helvetica", "normal"); doc.setFontSize(7.6); doc.setTextColor(...C.GREY); doc.text(l, gx + 4, gy); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...C.INK); doc.text(v, gx + gw - 4, gy, { align: "right" }); gy += 8.2; }
+    ty = Math.max(doc.lastAutoTable.finalY, ty + 62) + 4;
+    const ap = apvText(D);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(8.4); doc.setTextColor(...(ap.cls === "ok" ? C.GREEN : ap.cls === "due" ? C.RED : C.GREY));
+    const apLines = doc.splitTextToSize(ap.t, W - 2 * M); doc.text(apLines, M, ty); ty += apLines.length * 3.8 + 5;
+    const table = (t, head, body, cols, empty, foot) => {
+      if (ty > H - 40) { doc.addPage(); ty = 18; }
+      ty = title(t, ty);
+      const footRow = foot ? foot.map((v, k) => ({ content: v, styles: cols[k] && cols[k].halign === "right" ? { halign: "right" } : {} })) : null;
+      doc.autoTable({ startY: ty, margin: { left: M, right: M, top: 16, bottom: 18 }, theme: "grid", head: [head], body: body.length ? body : [[{ content: empty, colSpan: head.length, styles: { halign: "center", textColor: C.GREY } }]], foot: body.length && footRow ? [footRow] : undefined,
+        styles: base, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold" }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold" }, columnStyles: cols, showFoot: "lastPage" });
+      ty = doc.lastAutoTable.finalY + 7;
+    };
+    const R = { halign: "right" };
+    table(`Still to pay for ${MONTHS_FULL[i]}`, ["Member", { content: "Paid", styles: R }, { content: "Short", styles: R }, { content: "Owes in all", styles: R }], D.due.map((r) => [pubName(r.m), money(r.paid), money(r.short), r.total ? money(r.total) : "-"]),
+      { 1: { ...R, cellWidth: 28 }, 2: { ...R, cellWidth: 28, textColor: C.RED }, 3: { ...R, cellWidth: 30 } }, D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it.", ["Total", "", money(D.due.reduce((t, r) => t + r.short, 0)), ""]);
+    table("Paid ahead (extra moving to later months)", ["Member", { content: "Moves on", styles: R }], D.extra.map((r) => [pubName(r.m), money(r.amount)]), { 1: { ...R, cellWidth: 34 } }, `No extra money moves on from ${MONTHS_FULL[i]}.`, ["Total", money(D.extra.reduce((t, r) => t + r.amount, 0))]);
+    const bills = [];
+    if (D.e.amount > 0) bills.push([D.e.t ? longDate(D.e.t) : "-", `ELEC-${String(y).slice(2)}${String(i + 1).padStart(2, "0")}`, "Electricity bill", D.e.signed ? "Signed" : "Not signed", money(D.e.amount)]);
+    for (const x of D.exps) bills.push([x.t ? longDate(x.t) : "-", x.no || "-", `${x.desc || ""}${x.to ? ` (paid to ${x.to})` : ""}`, `${catName(x.cat)}${x.chk ? " · checked" : ""}`, money(x.amount)]);
+    table("Bills", ["Date", "Bill no.", "For", "Type", { content: "Amount", styles: R }], bills, { 0: { cellWidth: 25 }, 1: { cellWidth: 29 }, 3: { cellWidth: 38 }, 4: { ...R, cellWidth: 26 } }, `No bills in ${MONTHS_FULL[i]}.`, ["", "", "Total spent", "", money(D.e.amount + D.exps.reduce((t, x) => t + x.amount, 0))]);
+    table("Other income", ["Date", "No.", "For", { content: "Amount", styles: R }], D.incs.map((x) => [x.t ? longDate(x.t) : "-", x.no || "-", x.desc || (x.from ? `From ${x.from}` : "Income"), money(x.amount)]), { 0: { cellWidth: 25 }, 1: { cellWidth: 29 }, 3: { ...R, cellWidth: 26 } }, `No other income in ${MONTHS_FULL[i]}.`, ["", "", "Total", money(D.incs.reduce((t, x) => t + x.amount, 0))]);
+    // signatures
+    // the signature line sits under the last table when it fits above the footer, else on a page of its own
+    let sy = ty + 9;
+    const sh = 12;
+    if (sy + 5 > H - 13) { doc.addPage(); sy = 40; }
+    sigRow(M, W - M, 56, [checker() ? (x, w) => sigBlock(doc, x, sy, w, sh, 2, `Accounts checked by ${checker()}`) : null, approverBlock(doc, sy, sh), (x, w) => sigBlock(doc, x, sy, w, sh, 1, "Prepared by the club collector")]);
+    const n = doc.getNumberOfPages();
+    for (let p = 1; p <= n; p++) {
+      doc.setPage(p);
+      doc.setDrawColor(...C.LINE); doc.setLineWidth(0.3); doc.line(M, H - 12, W - M, H - 12);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.2); doc.setTextColor(...C.GREY);
+      doc.text(`Pirampady Sports Club  ·  Monthly report ${mName}  ·  Issued ${issuedToday()}`, M, H - 7.5);
+      doc.text(`Page ${p} of ${n}`, W - M, H - 7.5, { align: "right" });
+    }
+    return doc.output("blob");
+  }
+
+  /* ---------- Excel files (.xlsx): written here, no library (an .xlsx file is a zip of XML parts) ---------- */
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  function zipStore(files, type) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    const d = new Date(), tm = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff, dt = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
+    let off = 0;
+    for (const f of files) {
+      const nm = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+      const l = new DataView(new ArrayBuffer(30));
+      l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(6, 0x0800, true); l.setUint16(8, 0, true); l.setUint16(10, tm, true); l.setUint16(12, dt, true);
+      l.setUint32(14, crc, true); l.setUint32(18, n, true); l.setUint32(22, n, true); l.setUint16(26, nm.length, true); l.setUint16(28, 0, true);
+      parts.push(new Uint8Array(l.buffer), nm, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true);
+      c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), nm);
+      off += 30 + nm.length + n;
+    }
+    const size = central.reduce((t, p) => t + p.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type });
+  }
+  const xEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const xCol = (k) => { let s = ""; for (k++; k; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(65 + ((k - 1) % 26)) + s; return s; };
+  // sheets: [{ name, cols: [widths], rows: [[cell]] }]; a cell is a number, text, null, or { v, b: bold, h: heading, t: title }
+  function xlsxBlob(sheets) {
+    const enc = new TextEncoder(), files = [], X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+    const add = (name, xml) => files.push({ name, data: enc.encode(X + xml) });
+    const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", OX = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+    add("[Content_Types].xml", `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${OX}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${OX}.styles+xml"/>${sheets.map((_, k) => `<Override PartName="/xl/worksheets/sheet${k + 1}.xml" ContentType="${OX}.worksheet+xml"/>`).join("")}</Types>`);
+    add("_rels/.rels", `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+    add("xl/workbook.xml", `<workbook ${NS}><sheets>${sheets.map((s, k) => `<sheet name="${xEsc(String(s.name).replace(/[\\/?*[\]:]/g, " ").slice(0, 31))}" sheetId="${k + 1}" r:id="rId${k + 1}"/>`).join("")}</sheets></workbook>`);
+    add("xl/_rels/workbook.xml.rels", `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, k) => `<Relationship Id="rId${k + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${k + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`);
+    // styles: 0 text, 1 bold, 2 rupees, 3 bold rupees, 4 title, 5 heading row
+    add("xl/styles.xml", `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0;[Red]-#,##0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4E9DB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+    sheets.forEach((s, k) => {
+      const rows = s.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((c, ci) => {
+        if (c == null || c === "") return "";
+        const o = typeof c === "object" ? c : { v: c }, ref = xCol(ci) + (ri + 1);
+        if (typeof o.v === "number" && isFinite(o.v)) return `<c r="${ref}" s="${o.b ? 3 : 2}"><v>${o.v}</v></c>`;
+        return `<c r="${ref}" t="inlineStr" s="${o.t ? 4 : o.h ? 5 : o.b ? 1 : 0}"><is><t xml:space="preserve">${xEsc(o.v)}</t></is></c>`;
+      }).join("")}</row>`).join("");
+      const cols = s.cols ? `<cols>${s.cols.map((w, ci) => `<col min="${ci + 1}" max="${ci + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
+      add(`xl/worksheets/sheet${k + 1}.xml`, `<worksheet ${NS}>${cols}<sheetData>${rows}</sheetData></worksheet>`);
+    });
+    return zipStore(files, `${OX}.sheet`);
+  }
+  const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  function monthReportXlsx(i) {
+    const D = mrepData(i), y = D.y, f = D.f, st = D.st, mName = `${MONTHS_FULL[i]} ${y}`, H = (t) => ({ v: t, h: 1 });
+    const ap = apvText(D);
+    const statement = [[{ v: "Pirampady Sports Club", t: 1 }], [{ v: `Monthly report · ${mName}`, b: 1 }], [`Issued ${issuedToday()}`], [],
+      [H("Line"), H("Rs.")], ...MREP_LINES.map(([k, l, sg]) => [(sg ? sg + " " : "") + l, (k === "close" || k === "cash") ? { v: mrepVal(f, k), b: 1 } : mrepVal(f, k)]), [], [ap.t], [],
+      [H("This month"), H("")], ["Monthly fee", D.fee], ["Paid in full (members)", st.full], ["Part paid (members)", st.partN], ["Part paid (Rs.)", st.partSum], ["Not paid in full (members)", st.shortN], ["Short this month (Rs.)", st.shortSum], [`Recorded for ${MONTHS_FULL[i]}`, st.cashIn], [`Applied to ${MONTHS_FULL[i]}`, st.collected], ["Of which paid extra earlier", st.fromEarlier], ["Extra moving to later months", st.extra]];
+    const members = [[H("Member"), H("Status"), H("Fee"), H("Paid for the month"), H("Applied to the month"), H("Moves on"), H("Owes in all (+) / ahead (-)")],
+      ...D.rows.map((r) => [pubName(r.m), r.status, r.fee, r.cash, r.covered, r.cout, r.due])];
+    members.push([{ v: "Total", b: 1 }, "", "", { v: D.rows.reduce((t, r) => t + r.cash, 0), b: 1 }, { v: D.rows.reduce((t, r) => t + r.covered, 0), b: 1 }, { v: D.rows.reduce((t, r) => t + r.cout, 0), b: 1 }, ""]);
+    const bills = [[H("Date"), H("Bill no."), H("For"), H("Type"), H("Paid to"), H("Checked"), H("Amount")]];
+    if (D.e.amount > 0) bills.push([D.e.t || "", `ELEC-${String(y).slice(2)}${String(i + 1).padStart(2, "0")}`, "Electricity bill", "Electricity", "", D.e.signed ? "Signed" : "Not signed", D.e.amount]);
+    for (const x of D.exps) bills.push([x.t || "", x.no || "", x.desc || "", catName(x.cat), x.to || "", x.chk ? "Yes" : "", x.amount]);
+    bills.push([{ v: "Total", b: 1 }, "", "", "", "", "", { v: D.e.amount + D.exps.reduce((t, x) => t + x.amount, 0), b: 1 }]);
+    const inc = [[H("Date"), H("No."), H("For"), H("Kind"), H("Amount")], ...D.incs.map((x) => [x.t || "", x.no || "", x.desc || "", x.src === "donation" ? "Donation" : x.src === "event" ? "Event" : "Other", x.amount]), [{ v: "Total", b: 1 }, "", "", "", { v: D.incs.reduce((t, x) => t + x.amount, 0), b: 1 }]];
+    return xlsxBlob([{ name: "Statement", cols: [40, 16], rows: statement }, { name: "Members", cols: [26, 26, 9, 16, 18, 11, 22], rows: members }, { name: "Bills", cols: [12, 16, 34, 22, 20, 11, 12], rows: bills }, { name: "Other income", cols: [12, 16, 40, 11, 12], rows: inc }]);
+  }
+  function shareMonthReport(kind) {
+    const i = Number.isInteger(S.repMonth) ? S.repMonth : S.month, name = `Pirampady_SC_monthly_report_${MONTHS[i]}_${S.year}`;
+    if (kind === "xlsx") { deliverFile(monthReportXlsx(i), `${name}.xlsx`, XLSX_TYPE, true).then((how) => { if (how === "downloaded") toast("Excel file saved to your Downloads."); }).catch(() => toast("The Excel file couldn't be made. Try again.")); return; }
+    if (!pdfReady()) { toast("The PDF maker didn't load. Close and reopen the app."); return; }
+    sharePdf(buildMonthReportPdf(i), `${name}.pdf`, { pdf: true });
   }
 
   /* ---------- More, and its pages ---------- */
@@ -6036,6 +6406,9 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       if (act === "mbr-slip") sendSlipPdf(m); else { sendText(m, statementText(m)); markSent(m.id); }
     }
     else if (act === "mbr-rc") sendReceipt(b.dataset.id, +b.dataset.m, +b.dataset.k);
+    else if (act === "mrep") { S.repMonth = +b.dataset.m; const changed = S.view !== "mreport"; S.view = "mreport"; try { localStorage.setItem("psc.view13", S.view); } catch (e) {} render(); if (changed) window.scrollTo(0, 0); }
+    else if (act === "mrep-pdf") shareMonthReport("pdf");
+    else if (act === "mrep-xlsx") shareMonthReport("xlsx");
     else if (act === "acct-sel") { const sel = $("acctMonth"); shareAccountSlip(sel ? +sel.value : S.month); }
     else if (act === "csv") { const c = document.getElementById("csvSave"); if (c) c.click(); else toast("Export for Excel works in the installed app."); }
     else if (act === "month") { S.month = +b.dataset.m; render(); }
@@ -6067,6 +6440,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   });
   $("main").addEventListener("change", (ev) => {
     const id = ev.target.id;
+    if (id === "mrepMonth") { S.repMonth = +ev.target.value; render(); return; }
     if (id === "bMonth") S.bm = ev.target.value === "" ? null : +ev.target.value;
     else if (id === "bStatus") S.bs = ev.target.value;
     else if (id === "bPerson") S.bp = ev.target.value;
@@ -6137,7 +6511,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.18.1";
+  const APP_VERSION = "1.19.0";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
