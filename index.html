@@ -2853,14 +2853,14 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   // The text size is chosen so it fits on one page; a very long announcement carries on to a second page.
   function buildNoticePdf(n) {
     const C = PDF_C, { jsPDF } = window.jspdf, W = 148, H = 210, M = 14, wMm = W - 2 * M, top = 44, bottom = H - 34;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a5" });
     const parts = [];
     if (n.en) parts.push(["en", n.en]);
     if (n.ta) parts.push(["ta", n.ta]);
     const layout = (pt) => {
       const items = [];
       const en = (txt, size, bold, col) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); const lines = doc.splitTextToSize(txt, wMm); const lh = size * 0.3528 * 1.45; return { h: lines.length * lh, draw: (y) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(...col); doc.text(lines, M, y + size * 0.3528, { lineHeightFactor: 1.45 }); } }; };
-      const ta = (txt, size, bold, col) => { const im = textImage(txt, size, bold, col, wMm); return { h: im.h, draw: (y) => doc.addImage(im.url, "PNG", M, y, wMm, im.h) }; };
+      const ta = (txt, size, bold, col) => { const im = textImage(txt, size, bold, col, wMm); return { h: im.h, draw: (y) => doc.addImage(im.url, "PNG", M, y, wMm, im.h, undefined, "FAST") }; };
       parts.forEach(([lang, p], k) => {
         if (k) items.push({ h: 9, draw: (y) => { doc.setDrawColor(...C.GOLD); doc.setLineWidth(0.5); doc.line(M + 24, y + 4.5, W - M - 24, y + 4.5); } });
         const mk = lang === "en" ? en : ta;
@@ -3265,20 +3265,21 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       ${D.ground.any ? `<section class="card rep-sec"><h3>Ground</h3><p class="rep-note top">${esc(groundLine(D.ground))}</p><button type="button" class="btn" data-act="view" data-v="ground">Open ground days</button></section>` : ""}`;
   }
   // A4 PDF of the monthly report (same figures as the screen and the monthly account)
-  function buildMonthReportPdf(i) {
+  function buildMonthReportPdf(i) { return onePage(() => buildMonthReportPdf0(i)); }
+  function buildMonthReportPdf0(i) {
     const C = PDF_C, { jsPDF } = window.jspdf, D = mrepData(i), y = D.y, f = D.f, st = D.st;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a4" });
     const W = 210, H = 297, M = 14, mName = `${MONTHS_FULL[i]} ${y}`;
     slipWatermark(doc, W, 100, 120);
     slipHeader(doc, W, M, `Monthly report  ·  ${mName}`);
     const money = (n) => `Rs. ${n < 0 ? "-" : ""}${fmt(Math.abs(n))}`;
-    const base = { font: "helvetica", fontSize: 8.6, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.2, bottom: 1.2, left: 2.5, right: 2.5 }, fillColor: false };
+    const base = { font: "helvetica", fontSize: 8.6 - 0.3 * PDFZ, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: [1.2, 0.8, 0.5][PDFZ], bottom: [1.2, 0.8, 0.5][PDFZ], left: 2.5, right: 2.5 }, fillColor: false };
     const title = (t, yy) => { doc.setFont("helvetica", "bold"); doc.setFontSize(8.2); doc.setTextColor(...C.GOLDD); doc.text(t.toUpperCase(), M, yy); return yy + 2.5; };
     let ty = title("Financial statement", 44);
     doc.autoTable({
       startY: ty, margin: { left: M, right: M }, theme: "plain", tableWidth: 120,
       body: MREP_LINES.map(([k, l, sg]) => [sg === "−" ? "\u2013" : sg, l, money(mrepVal(f, k))]),
-      styles: { ...base, fontSize: 9.6 }, columnStyles: { 0: { cellWidth: 7, halign: "center", fontStyle: "bold", textColor: C.BROWN }, 2: { halign: "right", cellWidth: 34 } },
+      styles: { ...base, fontSize: 9.6 - 0.4 * PDFZ }, columnStyles: { 0: { cellWidth: 7, halign: "center", fontStyle: "bold", textColor: C.BROWN }, 2: { halign: "right", cellWidth: 34 } },
       didParseCell: (c) => { if (c.section === "body" && (c.row.index === 5 || c.row.index === 7)) { c.cell.styles.fontStyle = "bold"; c.cell.styles.fillColor = C.CREAM; } if (c.section === "body" && c.column.index === 2 && mrepVal(f, MREP_LINES[c.row.index][0]) < 0) c.cell.styles.textColor = C.RED; },
     });
     // the month at a glance, beside the statement
@@ -3346,6 +3347,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       doc.text(`Pirampady Sports Club  ·  Monthly report ${mName}  ·  Made ${issuedToday()} at ${madeAt}`, M, H - 7.5);
       doc.text(`Page ${p} of ${n}`, W - M, H - 7.5, { align: "right" });
     }
+    PDF_PAGES = n;
     return doc.output("blob");
   }
 
@@ -3586,7 +3588,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const C = PDF_C, { jsPDF } = window.jspdf, G = groundMonth(y, i), yv = G.yearView;
     // a month with up to 12 open days fits an upright page (room for more names); more days, or the year, go sideways
     const portrait = !yv && G.dates.length <= 12;
-    const doc = new jsPDF({ orientation: portrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
+    const doc = new jsPDF({ compress: true, orientation: portrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
     const W = portrait ? 210 : 297, H = portrait ? 297 : 210, M = 12, title = yv ? `the year ${y}` : `${MONTHS_FULL[i]} ${y}`;
     slipWatermark(doc, W, portrait ? 100 : 62, portrait ? 120 : 100);
     slipHeader(doc, W, M, `Ground attendance  ·  ${yv ? y : `${MONTHS_FULL[i]} ${y}`}`);
@@ -4111,12 +4113,12 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   }
   function buildDonationPdf(d) {
     const C = PDF_C, { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a6" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a6" });
     const W = 105, H = 148, M = 9;
     slipWatermark(doc, W, 52, 70);
     centerHeader(doc, W, "DONATION RECEIPT", { no: d.no, code: donCode(d) });
     let yy = 48;
-    const line = (k, v) => { doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY); doc.text(k, M + 1, yy); doc.setFont("helvetica", "bold"); doc.setTextColor(...C.INK); doc.text(doc.splitTextToSize(String(v), W - 2 * M - 34)[0], W - M - 1, yy, { align: "right" }); yy += 6; };
+    const line = (k, v) => { doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY); doc.text(k, M + 1, yy); const room = W - 2 * M - 5 - doc.getTextWidth(k); doc.setFont("helvetica", "bold"); doc.setTextColor(...C.INK); const f = fitValue(doc, v, room, 8.5, 7.5, 3); f.lines.forEach((t, n) => doc.text(t, W - M - 1, yy + n * 3.5, { align: "right" })); yy += 6 + (f.lines.length - 1) * 3.5; };
     line("Receipt no.", d.no); line("Date", longDate(d.t)); line("Received from", d.from || "—"); if (d.what) line("For", d.what);
     yy += 1;
     doc.setFillColor(...C.CREAM); doc.roundedRect(M, yy, W - 2 * M, 15, 2, 2, "F");
@@ -4180,12 +4182,12 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   }
   function buildHandoverPdf(h) {
     const C = PDF_C, { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a6" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a6" });
     const W = 105, H = 148, M = 9;
     slipWatermark(doc, W, 52, 70);
     centerHeader(doc, W, "CASH HANDOVER", { no: h.no, code: hoCode(h) });
     let yy = 48;
-    const line = (k, v) => { doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY); doc.text(k, M + 1, yy); doc.setFont("helvetica", "bold"); doc.setTextColor(...C.INK); doc.text(doc.splitTextToSize(String(v), W - 2 * M - 34)[0], W - M - 1, yy, { align: "right" }); yy += 6; };
+    const line = (k, v) => { doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY); doc.text(k, M + 1, yy); const room = W - 2 * M - 5 - doc.getTextWidth(k); doc.setFont("helvetica", "bold"); doc.setTextColor(...C.INK); const f = fitValue(doc, v, room, 8.5, 7.5, 3); f.lines.forEach((t, n) => doc.text(t, W - M - 1, yy + n * 3.5, { align: "right" })); yy += 6 + (f.lines.length - 1) * 3.5; };
     line("Voucher no.", h.no); line("Date", longDate(h.t)); line("Handed over by", h.from); line("Received by", h.to);
     if (h.note) line("Note", h.note);
     yy += 1;
@@ -5363,15 +5365,16 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   });
 
   // A5 event bill: who gave, what was spent, what came from the club, and what is left
-  function buildEventBill(ev) {
+  function buildEventBill(ev) { return onePage(() => buildEventBill0(ev)); }
+  function buildEventBill0(ev) {
     const C = PDF_C, { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a5" });
     const W = 148, H = 210, M = 12, t = evTotals(ev), top = readDoc(evTopPath(ev.id)), inc = readDoc(evIncPath(ev.id));
     slipWatermark(doc, W, 80, 96);
     slipHeader(doc, W, M, `Event  ·  ${ev.no || ""}`, ev.no ? { no: ev.no, code: evCode(ev, "V") } : null);
     doc.setFillColor(...C.CREAM); doc.roundedRect(M, 39, W - 2 * M, 21, 2.5, 2.5, "F");
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...C.GREY); doc.text("EVENT / TOURNAMENT", M + 5, 46);
-    doc.setFontSize(16); doc.setTextColor(...C.INK); doc.text(doc.splitTextToSize(ev.name || "", W - 2 * M - 10)[0], M + 5, 53.5);
+    doc.setTextColor(...C.INK); doc.text(fitValue(doc, ev.name || "", W - 2 * M - 10, 16, 10, 1).lines[0], M + 5, 53.5);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY);
     doc.text([ev.date ? longDate(ev.date) : "", ev.per > 0 ? `Rs. ${fmt(ev.per)} per person` : ""].filter(Boolean).join("  ·  "), M + 5, 57.8);
     const people = [];
@@ -5383,21 +5386,21 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     doc.autoTable({
       startY: 64, margin: { left: M, right: M }, theme: "grid",
       head: [[{ content: `Contributions · ${t.n} ${t.n === 1 ? "person" : "people"}`, colSpan: 4 }]], body: rows,
-      styles: { font: "helvetica", fontSize: people.length > 24 ? 7.4 : 8.3, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.2, bottom: 1.2, left: 2.5, right: 2.5 }, fillColor: false },
+      styles: { font: "helvetica", fontSize: Math.max(7, (people.length > 24 ? 7.4 : 8.3) - 0.4 * PDFZ), textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: [1.2, 0.6, 0.4][PDFZ], bottom: [1.2, 0.6, 0.4][PDFZ], left: 2.5, right: 2.5 }, fillColor: false },
       headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold" },
       columnStyles: { 1: { halign: "right", cellWidth: 20 }, 3: { halign: "right", cellWidth: 20 } },
     });
-    let ty = doc.lastAutoTable.finalY + 5;
+    let ty = doc.lastAutoTable.finalY + [5, 4, 3][PDFZ];
     const costs = (ev.x || []).filter((x) => x.a > 0).map((x) => [x.d + (x.t ? `  (${dayLabel(x.t)})` : ""), `Rs. ${fmt(x.a)}`]);
     doc.autoTable({
       startY: ty, margin: { left: M, right: M }, theme: "grid",
       head: [[{ content: "Spent on", styles: { fillColor: C.BROWN } }, { content: "", styles: { fillColor: C.BROWN } }]],
       body: costs.length ? costs : [[{ content: "Nothing spent yet.", colSpan: 2, styles: { halign: "center", textColor: C.GREY } }]],
-      styles: { font: "helvetica", fontSize: 8.6, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.4, bottom: 1.4, left: 2.5, right: 2.5 }, fillColor: false },
+      styles: { font: "helvetica", fontSize: 8.6 - 0.4 * PDFZ, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: [1.4, 0.7, 0.4][PDFZ], bottom: [1.4, 0.7, 0.4][PDFZ], left: 2.5, right: 2.5 }, fillColor: false },
       headStyles: { textColor: C.CHAMP, fontStyle: "bold" },
       columnStyles: { 1: { halign: "right", cellWidth: 30 } },
     });
-    ty = doc.lastAutoTable.finalY + 6;
+    ty = doc.lastAutoTable.finalY + [6, 5, 4][PDFZ];
     doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...C.GOLDD); doc.text("EVENT MONEY", M, ty); ty += 2.5;
     const money = (n) => `Rs. ${n < 0 ? "-" : ""}${fmt(Math.abs(n))}`;
     const calc = [["+", "Collected from members and others", money(t.collected)], ["\u2013", "Spent for this event", money(t.spent)]];
@@ -5405,7 +5408,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     if (t.toClub) calc.push(["\u2013", `Added to the club balance${inc && inc.no ? ` (${inc.no})` : ""}`, money(t.toClub)]);
     doc.autoTable({
       startY: ty, margin: { left: M, right: M }, theme: "plain", body: calc,
-      styles: { font: "helvetica", fontSize: 9.2, textColor: C.INK, cellPadding: { top: 1.3, bottom: 1.3, left: 2, right: 3 } },
+      styles: { font: "helvetica", fontSize: 9.2 - 0.4 * PDFZ, textColor: C.INK, cellPadding: { top: [1.3, 0.8, 0.5][PDFZ], bottom: [1.3, 0.8, 0.5][PDFZ], left: 2, right: 3 } },
       columnStyles: { 0: { cellWidth: 7, halign: "center", fontStyle: "bold", textColor: C.BROWN }, 2: { halign: "right", cellWidth: 36 } },
     });
     ty = doc.lastAutoTable.finalY + 1;
@@ -5423,6 +5426,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     doc.setDrawColor(...C.LINE); doc.setLineWidth(0.3); doc.line(M, footTop, W - M, footTop);
     doc.setFont("helvetica", compact ? "normal" : "bold"); doc.setFontSize(compact ? 7 : 8.6); doc.setTextColor(...(compact ? C.GREY : C.BROWN));
     doc.text(t.fromClub ? "Event money is kept separate; the shortfall was paid from the club balance." : t.toClub ? "Event money is kept separate; the money left over was added to the club balance." : "Event money is kept separate from the club's subscription account.", W / 2, compact ? H - 6 : H - 12, { align: "center" });
+    PDF_PAGES = doc.getNumberOfPages();
     return doc.output("blob");
   }
 
@@ -5593,15 +5597,16 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   });
 
   // A5 birthday bill: who gave, what was spent, and the birthday fund calculation
-  function buildBirthdayBill(ev) {
+  function buildBirthdayBill(ev) { return onePage(() => buildBirthdayBill0(ev)); }
+  function buildBirthdayBill0(ev) {
     const C = PDF_C, { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a5" });
     const W = 148, H = 210, M = 12, t = bdTotals(ev), before = bdFundBefore(ev);
     slipWatermark(doc, W, 80, 96);
     slipHeader(doc, W, M, `Birthday celebration  ·  ${ev.no || ""}`, ev.no ? { no: ev.no, code: evCode(ev, "B") } : null);
     doc.setFillColor(...C.CREAM); doc.roundedRect(M, 39, W - 2 * M, 21, 2.5, 2.5, "F");
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...C.GREY); doc.text("HAPPY BIRTHDAY", M + 5, 46);
-    doc.setFontSize(16); doc.setTextColor(...C.INK); doc.text(doc.splitTextToSize(ev.name || "", W - 2 * M - 10)[0], M + 5, 53.5);
+    doc.setTextColor(...C.INK); doc.text(fitValue(doc, ev.name || "", W - 2 * M - 10, 16, 10, 1).lines[0], M + 5, 53.5);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY);
     doc.text([ev.date ? longDate(ev.date) : "", ev.per > 0 ? `Rs. ${fmt(ev.per)} per person` : ""].filter(Boolean).join("  ·  "), M + 5, 57.8);
     // contributions in two columns
@@ -5617,27 +5622,27 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     doc.autoTable({
       startY: 64, margin: { left: M, right: M }, theme: "grid",
       head: [[{ content: `Contributions · ${t.n} ${t.n === 1 ? "person" : "people"}`, colSpan: 4 }]], body: rows,
-      styles: { font: "helvetica", fontSize: people.length > 24 ? 7.4 : 8.3, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.2, bottom: 1.2, left: 2.5, right: 2.5 }, fillColor: false },
+      styles: { font: "helvetica", fontSize: Math.max(7, (people.length > 24 ? 7.4 : 8.3) - 0.4 * PDFZ), textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: [1.2, 0.6, 0.4][PDFZ], bottom: [1.2, 0.6, 0.4][PDFZ], left: 2.5, right: 2.5 }, fillColor: false },
       headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold" },
       columnStyles: { 1: { halign: "right", cellWidth: 20 }, 3: { halign: "right", cellWidth: 20 } },
     });
-    let ty = doc.lastAutoTable.finalY + 5;
+    let ty = doc.lastAutoTable.finalY + [5, 4, 3][PDFZ];
     const costs = (ev.x || []).filter((x) => x.a > 0).map((x) => [x.d + (x.t ? `  (${dayLabel(x.t)})` : ""), `Rs. ${fmt(x.a)}`]);
     doc.autoTable({
       startY: ty, margin: { left: M, right: M }, theme: "grid",
       head: [[{ content: "Spent on", styles: { fillColor: C.BROWN } }, { content: "", styles: { fillColor: C.BROWN } }]],
       body: costs.length ? costs : [[{ content: "Nothing spent yet.", colSpan: 2, styles: { halign: "center", textColor: C.GREY } }]],
-      styles: { font: "helvetica", fontSize: 8.6, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.4, bottom: 1.4, left: 2.5, right: 2.5 }, fillColor: false },
+      styles: { font: "helvetica", fontSize: 8.6 - 0.4 * PDFZ, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: [1.4, 0.7, 0.4][PDFZ], bottom: [1.4, 0.7, 0.4][PDFZ], left: 2.5, right: 2.5 }, fillColor: false },
       headStyles: { textColor: C.CHAMP, fontStyle: "bold" },
       columnStyles: { 1: { halign: "right", cellWidth: 30 } },
     });
-    ty = doc.lastAutoTable.finalY + 6;
+    ty = doc.lastAutoTable.finalY + [6, 5, 4][PDFZ];
     doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...C.GOLDD); doc.text("BIRTHDAY FUND", M, ty); ty += 2.5;
     const money = (n) => `Rs. ${n < 0 ? "-" : ""}${fmt(Math.abs(n))}`;
     doc.autoTable({
       startY: ty, margin: { left: M, right: M }, theme: "plain",
       body: [["", "Left over from earlier birthdays", money(before)], ["+", "Collected for this birthday", money(t.collected)], ["–", "Spent for this birthday", money(t.spent)]],
-      styles: { font: "helvetica", fontSize: 9.2, textColor: C.INK, cellPadding: { top: 1.3, bottom: 1.3, left: 2, right: 3 } },
+      styles: { font: "helvetica", fontSize: 9.2 - 0.4 * PDFZ, textColor: C.INK, cellPadding: { top: [1.3, 0.8, 0.5][PDFZ], bottom: [1.3, 0.8, 0.5][PDFZ], left: 2, right: 3 } },
       columnStyles: { 0: { cellWidth: 7, halign: "center", fontStyle: "bold", textColor: C.BROWN }, 2: { halign: "right", cellWidth: 36 } },
     });
     ty = doc.lastAutoTable.finalY + 1;
@@ -5656,6 +5661,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     doc.setDrawColor(...C.LINE); doc.setLineWidth(0.3); doc.line(M, footTop, W - M, footTop);
     doc.setFont("helvetica", compact ? "normal" : "bold"); doc.setFontSize(compact ? 7 : 8.6); doc.setTextColor(...(compact ? C.GREY : C.BROWN));
     doc.text("The birthday fund is kept separate from the club's subscription account.", W / 2, compact ? H - 6 : H - 12, { align: "center" });
+    PDF_PAGES = doc.getNumberOfPages();
     return doc.output("blob");
   }
 
@@ -6014,7 +6020,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     if (!sg.url) return false;
     let iw = w * 0.92, ih = iw * sg.ratio;
     if (ih > maxH) { ih = maxH; iw = ih / sg.ratio; }
-    doc.addImage(sg.url, "PNG", x + (w - iw) / 2, y - ih + 1.2, iw, ih);
+    doc.addImage(sg.url, "PNG", x + (w - iw) / 2, y - ih + 1.2, iw, ih, undefined, "FAST");
     return true;
   }
   // a signature with its line and caption
@@ -6090,9 +6096,10 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     doc.setLineCap("round"); doc.setLineJoin("round");
     doc.lines([[s * 0.32, s * 0.32], [s * 0.62, -0.68 * s]], cx - s * 0.47, cy + s * 0.02, [1, 1], "S", false);
   }
-  function buildPdf() {
+  function buildPdf() { return onePage(buildPdf0); }
+  function buildPdf0() {
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const doc = new jsPDF({ compress: true, orientation: "landscape", unit: "mm", format: "a4" });
     const W = 297, H = 210;
     const old = classicPdf();
     const BROWN = old ? [107, 58, 0] : [28, 24, 20], CREAM = old ? [255, 247, 218] : [248, 243, 232], GREEN = [29, 122, 61], AMBER = [152, 86, 0], BLUE = [29, 93, 166], RED = [176, 40, 31], GREY = [110, 103, 95];
@@ -6151,12 +6158,13 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     if (everyone.some((m) => dueOf(m, y).bf !== 0)) notes.push(`Before ${y}: + = paid ahead in earlier years, red = still to pay from earlier years. "Due" includes it.`);
     if (priv.length) notes.push("Private members = payments by members who asked not to be named. They are already included in the totals below them.");
     if (y <= CY) notes.push(y === CY ? `Earlier = still unpaid for months before ${MONTHS_FULL[CM]} ${y} (earlier years included). This month = still unpaid for ${MONTHS_FULL[CM]}. Total due = both. "Adv" = paid ahead.` : `Earlier = still unpaid from years before ${y}. In ${y} = still unpaid for ${y}'s months. Total due = both. "Adv" = paid ahead.`);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8);
+    const NL = [4.5, 3.9, 3.5][PDFZ], NF = [8, 7.6, 7.2][PDFZ];
+    doc.setFont("helvetica", "normal"); doc.setFontSize(NF);
     const noteLines = notes.flatMap((t) => doc.splitTextToSize(t, (signing ? sigLeft - 6 : W - 10) - 10));
     let yi0 = 0;
     for (let k = 0; k < 12; k++) yi0 += incTotal(k);
-    const nSum = (priv.length ? 1 : 0) + (yi0 ? 1 : 0) + 5, below = Math.max(signing ? 29 : 15, 15 + 4.5 * noteLines.length);
-    const rowH = Math.max(4, Math.min(7.5, (H - 37 - 8 - below) / (nm + nSum))), tight = rowH < 4.7;
+    const nSum = (priv.length ? 1 : 0) + (yi0 ? 1 : 0) + 5, below = Math.max(signing ? 29 : 15, 15 + NL * noteLines.length);
+    const rowH = Math.max([4, 3.7, 3.4][PDFZ], Math.min(7.5, (H - 37 - 8 - below) / (nm + nSum))), tight = rowH < 4.7, TF = [7.8, 7.4, 7.0][PDFZ], TP = [0.35, 0.25, 0.15][PDFZ];
     const body = [];
     let dueTotal = 0, dueE = 0, dueN = 0, anyOff = false;
     // a "Before <year>" column appears only when someone brings money (or dues) from earlier years
@@ -6241,7 +6249,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       theme: "grid",
       head: [["No.", "Member Name", ...(anyBf ? [`Before ${y}`] : []), ...MONTHS, "Total Paid", "Earlier", y < CY ? `In ${y}` : "This month", "Total due"]],
       body,
-      styles: { font: "helvetica", fontSize: tight ? 7.8 : 8.5, textColor: [30, 26, 22], lineColor: [160, 132, 100], lineWidth: 0.15, halign: "center", valign: "middle", cellPadding: { top: tight ? 0.35 : 0.6, bottom: tight ? 0.35 : 0.6, left: 1.5, right: 1.5 }, minCellHeight: rowH, fillColor: false },
+      styles: { font: "helvetica", fontSize: tight ? TF : 8.5, textColor: [30, 26, 22], lineColor: [160, 132, 100], lineWidth: 0.15, halign: "center", valign: "middle", cellPadding: { top: tight ? TP : 0.6, bottom: tight ? TP : 0.6, left: 1.5, right: 1.5 }, minCellHeight: rowH, fillColor: false },
       headStyles: { fillColor: BROWN, textColor: CHAMP, fontStyle: "bold", fontSize: 8.5, minCellHeight: 8, halign: "center" },
       columnStyles: colStyles,
       willDrawPage: () => {
@@ -6253,7 +6261,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       },
       didParseCell: (data) => {
         if (data.section === "head" && data.column.index === 1) data.cell.styles.halign = "left";
-        if (data.section === "body" && (data.row.index === r1Idx || data.row.index === r4Idx)) { data.cell.styles.fillColor = STRONG; data.cell.styles.fontStyle = "bold"; data.cell.styles.fontSize = (tight ? 7.8 : 8.5) + 0.4; }
+        if (data.section === "body" && (data.row.index === r1Idx || data.row.index === r4Idx)) { data.cell.styles.fillColor = STRONG; data.cell.styles.fontStyle = "bold"; data.cell.styles.fontSize = (tight ? TF : 8.5) + 0.4; }
       },
       didDrawCell: (data) => {
         if (data.section !== "body") return;
@@ -6268,7 +6276,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
 
     // legend
     let ly = doc.lastAutoTable.finalY + 5.5;
-    if (ly > H - Math.max(signing ? 21 : 10, 7.5 + 4.5 * noteLines.length)) { doc.addPage(); ly = 14; }
+    if (ly > H - Math.max(signing ? 21 : 10, 7.5 + NL * noteLines.length)) { doc.addPage(); ly = 14; }
     doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(...GREY);
     let lx = 10;
     drawTick(doc, lx + 1.6, ly - 1.1, 3, GREEN); lx += 4.5;
@@ -6284,8 +6292,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       const sgy = ly + 10.5;
       sigRow(sigLeft, W - 10, 46, [checker() ? (x, w) => sigBlock(doc, x, sgy, w, 9.5, 2, "Accounts checked by") : null, approverBlock(doc, sgy, 9.5, true), (x, w) => sigBlock(doc, x, sgy, w, 9.5, 1, "Collector")]);
     } else doc.text("Pirampady Sports Club", W - 10, ly, { align: "right" });
-    doc.setFont("helvetica", "normal"); doc.setTextColor(...GREY); doc.setFontSize(8);
-    noteLines.forEach((t, n) => { if (ly + 4.5 * (n + 1) < H - 7) doc.text(t, 10, ly + 4.5 * (n + 1)); });
+    doc.setFont("helvetica", "normal"); doc.setTextColor(...GREY); doc.setFontSize(NF);
+    noteLines.forEach((t, n) => { if (ly + NL * (n + 1) < H - 7) doc.text(t, 10, ly + NL * (n + 1)); });
     // document control on every page: when it was made, the app version and the page
     const pages = doc.getNumberOfPages(), madeAt = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     for (let p = 1; p <= pages; p++) {
@@ -6293,6 +6301,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       doc.text(`Pirampady Sports Club  ·  Subscription register ${y}  ·  Made ${issuedToday()} at ${madeAt}  ·  App version ${APP_VERSION}`, 10, H - 3.2);
       doc.text(`Page ${p} of ${pages}`, W - 10, H - 3.2, { align: "right" });
     }
+    PDF_PAGES = pages;
     return doc.output("blob");
   }
   /* ---------- PDF slips (one member) and PDF receipts (one payment) ---------- */
@@ -6308,6 +6317,26 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   function pdfLogo() { try { return typeof LOGO_DATA !== "undefined" && LOGO_DATA ? LOGO_DATA : null; } catch (e) { return null; } }
   const safeName = (s) => String(s || "member").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
   const pdfReady = () => !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable);
+  // Documents meant to fit one page: when the first try runs on to a second page, it is made again a little tighter
+  // (smaller gaps and rows, twice at most). If even the tightest does not fit, the normal version is used.
+  let PDFZ = 0, PDF_PAGES = 1;
+  function onePage(build) {
+    let first = null;
+    try {
+      for (PDFZ = 0; PDFZ <= 2; PDFZ++) { PDF_PAGES = 1; const b = build(); if (!first) first = b; if (PDF_PAGES <= 1) return b; }
+      return first;
+    } finally { PDFZ = 0; }
+  }
+  // A value that must not be cut short: the font gets smaller first (down to min), then the text wraps on to more
+  // lines (maxLines at most; with one line, a name too long even then ends in "...").
+  function fitValue(doc, value, room, size, min, maxLines) {
+    const v = String(value ?? ""), lo = min || 7.5, ml = maxLines || 3;
+    let s = size; doc.setFontSize(s);
+    while (doc.getTextWidth(v) > room && s > lo) { s = Math.round((s - 0.5) * 10) / 10; doc.setFontSize(s); }
+    if (doc.getTextWidth(v) <= room) return { size: s, lines: [v] };
+    if (ml === 1) { let t = v; while (t.length > 1 && doc.getTextWidth(t + "...") > room) t = t.slice(0, -1); return { size: s, lines: [t.trimEnd() + "..."] }; }
+    return { size: s, lines: doc.splitTextToSize(v, room).slice(0, ml) };
+  }
   function issuedToday() { return NOW.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
   // the document header: an obsidian band with a champagne-gold rule, and the crest on a white badge
   function pdfBand(doc, W, h) {
@@ -6414,8 +6443,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     doc.setFillColor(...C.CREAM); doc.roundedRect(M, 39, W - 2 * M, 25, 2.5, 2.5, "F");
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...C.GREY); doc.text("MEMBER", M + 5, 46);
     doc.setFontSize(16); doc.setTextColor(...C.INK);
-    const nameLines = doc.splitTextToSize(m.name, W - 2 * M - 50);
-    doc.text(nameLines[0], M + 5, 53.5);
+    doc.text(fitValue(doc, m.name, W - 2 * M - 50, 16, 10, 1).lines[0], M + 5, 53.5);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY);
     const sub = [`Monthly fee ${feeText(y, r ? r[0] : 0)}`];
     if (r && !offs.length) sub.push(`counted ${r[0] === r[1] ? MONTHS[r[0]] : `${MONTHS[r[0]]}–${MONTHS[r[1]]}`} ${y}`);
@@ -6515,14 +6543,14 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   }
   function buildSlipPdf(list) {
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a5" });
     list.forEach((m, n) => { if (n) doc.addPage("a5", "portrait"); drawSlip(doc, m); });
     return doc.output("blob");
   }
   // One A6 receipt for a single payment.
   function buildReceiptPdf(m, i, p) {
     const C = PDF_C, { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a6" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a6" });
     const W = 105, H = 148, M = 9, y = S.year, fee = feeAt(y, i), rc = cov(m, i), a = rc.covered;
     slipWatermark(doc, W, 52, 70);
     centerHeader(doc, W, "PAYMENT RECEIPT", p.r ? { no: p.r, code: rcCode(p.r, m.id, y, i, p.a, p.t) } : null);
@@ -6641,9 +6669,10 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     return { fee, full, partN, partSum, extra, owed, shortN, shortSum, collected, payers, cashIn, fromEarlier };
   }
   // A5 "monthly account" for the whole club: the bill, the month's collections (totals only) and the balance.
-  function buildAccountSlip(i) {
+  function buildAccountSlip(i) { return onePage(() => buildAccountSlip0(i)); }
+  function buildAccountSlip0(i) {
     const C = PDF_C, { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a5" });
     const W = 148, H = 210, M = 12, y = S.year, e = elec(i), st = monthStats(i);
     const exps = expensesIn(i), expSum = exps.reduce((a, x) => a + x.amount, 0);
     const incs = incomeIn(i), incSum = incs.reduce((a, x) => a + x.amount, 0);
@@ -6652,14 +6681,16 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     slipWatermark(doc, W, 80, 96);
     slipHeader(doc, W, M, `Monthly account  \u00B7  ${mName}`);
     // electricity box
-    doc.setFillColor(...C.CREAM); doc.roundedRect(M, 39, W - 2 * M, 27, 2.5, 2.5, "F");
-    doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...C.GREY); doc.text("ELECTRICITY BILL PAID", M + 5, 46);
-    doc.setFontSize(18); doc.setTextColor(...C.INK); doc.text(e.amount ? `Rs. ${fmt(e.amount)}` : "Not paid yet", M + 5, 54.5);
+    // the tightest version (a very full month) has a shorter electricity box
+    const EB = PDFZ >= 2, eY = EB ? [44.5, 51.5, 56.6] : [46, 54.5, 61];
+    doc.setFillColor(...C.CREAM); doc.roundedRect(M, 39, W - 2 * M, EB ? 20 : 27, 2.5, 2.5, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...C.GREY); doc.text("ELECTRICITY BILL PAID", M + 5, eY[0]);
+    doc.setFontSize(EB ? 15 : 18); doc.setTextColor(...C.INK); doc.text(e.amount ? `Rs. ${fmt(e.amount)}` : "Not paid yet", M + 5, eY[1]);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.GREY);
     const sub = [e.t ? `Paid on ${longDate(e.t)}` : "", e.note].filter(Boolean).join("  \u00B7  ");
-    if (sub) doc.text(doc.splitTextToSize(sub, W - 2 * M - 52)[0], M + 5, 61);
-    if (e.signed) stamp(doc, W - M - 43, 42, 39, 21, true, "SIGNED", "SELVARAJAH");
-    else if (e.amount) stamp(doc, W - M - 43, 42, 39, 21, false, "NOT SIGNED", "SELVARAJAH");
+    if (sub) { const sf = fitValue(doc, sub, W - 2 * M - 52, 8.5, 7.5, 2); sf.lines.forEach((t, n) => doc.text(t, M + 5, eY[2] - (sf.lines.length - 1) * 1.7 + n * 3.4)); }
+    if (e.signed) stamp(doc, W - M - 43, EB ? 41 : 42, 39, EB ? 16 : 21, true, "SIGNED", "SELVARAJAH");
+    else if (e.amount) stamp(doc, W - M - 43, EB ? 41 : 42, 39, EB ? 16 : 21, false, "NOT SIGNED", "SELVARAJAH");
     // collections table
     const sumStyle = { fontStyle: "bold" };
     const body = [
@@ -6671,14 +6702,14 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       ...(st.shortN ? [[{ content: `Still to collect (${st.shortN} member${st.shortN > 1 ? "s" : ""})`, styles: { textColor: C.RED } }, { content: `Rs. ${fmt(st.shortSum)}`, styles: { textColor: C.RED } }]] : []),
     ];
     doc.autoTable({
-      startY: 71, margin: { left: M, right: M }, theme: "grid",
+      startY: EB ? 64 : 71, margin: { left: M, right: M }, theme: "grid",
       head: [[`Collections \u00B7 ${mName}`, { content: "", styles: { halign: "right" } }]], body,
-      styles: { font: "helvetica", fontSize: 9, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.6, bottom: 1.6, left: 3, right: 3 }, fillColor: false },
+      styles: { font: "helvetica", fontSize: [9, 8.6, 8.2][PDFZ], textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: [1.6, 1.0, 0.7][PDFZ], bottom: [1.6, 1.0, 0.7][PDFZ], left: 3, right: 3 }, fillColor: false },
       headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold" },
       columnStyles: { 1: { halign: "right", cellWidth: 40 } },
     });
     // calculation
-    let ty = doc.lastAutoTable.finalY + 8;
+    let ty = doc.lastAutoTable.finalY + [8, 6, 5][PDFZ];
     doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...C.GOLDD); doc.text("CALCULATION", M, ty);
     ty += 3;
     const prevName = i > 0 ? MONTHS_FULL[i - 1] : `December ${y - 1}`;
@@ -6689,11 +6720,11 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       ["\u2013", `Electricity bill (${MONTHS_FULL[i]})`, `Rs. ${fmt(e.amount)}`],
       ...(exps.length > 6
         ? EXP_CATS.map(([c, n]) => { const t = exps.filter((x) => (x.cat || "other") === c).reduce((a, x) => a + x.amount, 0); const cnt = exps.filter((x) => (x.cat || "other") === c).length; return t ? ["\u2013", `${n} (${cnt} ${cnt === 1 ? "bill" : "bills"})`, `Rs. ${fmt(t)}`] : null; }).filter(Boolean)
-        : exps.map((x) => ["\u2013", `${catName(x.cat)}: ${x.desc || "-"}${x.t ? ` (${dayLabel(x.t)})` : ""}`, `Rs. ${fmt(x.amount)}`])),
+        : exps.map((x) => { const it = expItemsOf(x); return ["\u2013", `${catName(x.cat)}: ${it.length > 1 ? `${it[0].d} + ${it.length - 1} more item${it.length > 2 ? "s" : ""}` : x.desc || "-"}${x.t ? ` (${dayLabel(x.t)})` : ""}`, `Rs. ${fmt(x.amount)}`]; })),
     ];
     doc.autoTable({
       startY: ty, margin: { left: M, right: M }, theme: "plain", body: calc,
-      styles: { font: "helvetica", fontSize: 9.3, textColor: C.INK, cellPadding: { top: 1.4, bottom: 1.4, left: 2, right: 3 } },
+      styles: { font: "helvetica", fontSize: [9.3, 8.8, 8.4][PDFZ], textColor: C.INK, cellPadding: { top: [1.4, 0.8, 0.5][PDFZ], bottom: [1.4, 0.8, 0.5][PDFZ], left: 2, right: 3 } },
       columnStyles: { 0: { cellWidth: 7, halign: "center", fontStyle: "bold", textColor: C.BROWN }, 2: { halign: "right", cellWidth: 40 } },
     });
     ty = doc.lastAutoTable.finalY + 1;
@@ -6738,6 +6769,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       doc.setFont("helvetica", "normal"); doc.setFontSize(7.2); doc.setTextColor(...C.GREY);
       doc.text("Totals only. Individual members' payments are not shown on this slip.", W / 2, H - 8.5, { align: "center" });
     }
+    PDF_PAGES = doc.getNumberOfPages();
     return doc.output("blob");
   }
   // A6 bill for one club expense, with the balance before and after.
@@ -6754,20 +6786,27 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const LOGO = pdfLogo();
     const W = 105, M = 9, rowH = 5, calcH = 5;
     const nLines = 3 + (items.length === 1 ? 1 : 0) + (x.to ? 1 : 0);
-    const itemsH = items.length > 1 ? 0.5 + 4.4 + items.length * rowH + 1 : 0;
+    // long values wrap: measured first, so the page is made tall enough
+    const meas = new jsPDF({ unit: "mm", format: "a6" });
+    meas.setFont("helvetica", "bold"); const vl = (v) => fitValue(meas, v, W - 2 * M - 30, 9.5, 7.5, 2).lines.length;
+    const wrapV = ((items.length === 1 ? vl(items[0].d) - 1 : 0) + (x.to ? vl(x.to) - 1 : 0)) * 3.6;
+    meas.setFont("helvetica", "normal"); const il = (d) => fitValue(meas, d, W - 2 * M - 32, 8.8, 7.5, 2).lines.length;
+    const wrapI = items.length > 1 ? items.reduce((t, it) => t + il(it.d) - 1, 0) * 3.4 : 0;
+    const itemsH = (items.length > 1 ? 0.5 + 4.4 + items.length * rowH + 1 : 0) + wrapV + wrapI;
     const held = heldAt(y, i);
     const calcRows = 6 + (otherSum ? 1 : 0) + (incSum ? 1 : 0) + (held > 0 ? 2 : 0);
     const contentEnd = 48 + nLines * 5.8 + itemsH + 1.5 + 14 + 4.6 + calcRows * calcH + 1.6;
     const H = Math.max(148, Math.ceil(contentEnd + 20));
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: [W, H] });
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: [W, H] });
     slipWatermark(doc, W, 52, 70);
     centerHeader(doc, W, "EXPENSE BILL", x.no ? { no: x.no, code: expCode(x) } : null);
     let yy = 48;
     const line = (label, value) => {
       doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...C.GREY); doc.text(label, M + 1, yy);
-      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(...C.INK);
-      doc.text(doc.splitTextToSize(String(value), W - 2 * M - 30)[0], W - M - 1, yy, { align: "right" });
-      yy += 5.8;
+      doc.setFont("helvetica", "bold"); doc.setTextColor(...C.INK);
+      const f = fitValue(doc, value, W - 2 * M - 30, 9.5, 7.5, 2);
+      f.lines.forEach((t, n) => doc.text(t, W - M - 1, yy + n * 3.6, { align: "right" }));
+      yy += 5.8 + (f.lines.length - 1) * 3.6;
     };
     line("Bill no.", x.no || "-");
     line("Date", x.t ? longDate(x.t) : issuedToday());
@@ -6778,11 +6817,12 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       yy += 0.5;
       doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...C.GOLDD); doc.text("ITEMS", M + 1, yy); yy += 4.4;
       items.forEach((it, n) => {
-        doc.setFont("helvetica", "normal"); doc.setFontSize(8.8); doc.setTextColor(...C.INK);
-        doc.text(`${n + 1}. ${doc.splitTextToSize(it.d, W - 2 * M - 32)[0]}`, M + 1.5, yy);
-        doc.setFont("helvetica", "bold"); doc.text(`Rs. ${fmt(it.a)}`, W - M - 1, yy, { align: "right" });
-        doc.setDrawColor(...C.LINE); doc.setLineWidth(0.15); doc.line(M + 1, yy + 1.4, W - M - 1, yy + 1.4);
-        yy += rowH;
+        doc.setFont("helvetica", "normal"); doc.setTextColor(...C.INK);
+        const f = fitValue(doc, it.d, W - 2 * M - 32, 8.8, 7.5, 2), ex = (f.lines.length - 1) * 3.4;
+        f.lines.forEach((t, k) => doc.text(`${k ? "    " : `${n + 1}. `}${t}`, M + 1.5, yy + k * 3.4));
+        doc.setFont("helvetica", "bold"); doc.setFontSize(8.8); doc.text(`Rs. ${fmt(it.a)}`, W - M - 1, yy, { align: "right" });
+        doc.setDrawColor(...C.LINE); doc.setLineWidth(0.15); doc.line(M + 1, yy + 1.4 + ex, W - M - 1, yy + 1.4 + ex);
+        yy += rowH + ex;
       });
       yy += 1;
     }
@@ -7103,7 +7143,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.21.2";
+  const APP_VERSION = "1.22.0";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
