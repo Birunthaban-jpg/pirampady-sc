@@ -3584,12 +3584,14 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   // the whole year has the months across (days came / days expected)
   function buildAttendancePdf(y, i) {
     const C = PDF_C, { jsPDF } = window.jspdf, G = groundMonth(y, i), yv = G.yearView;
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-    const W = 297, H = 210, M = 12, title = yv ? `the year ${y}` : `${MONTHS_FULL[i]} ${y}`;
-    slipWatermark(doc, W, 62, 100);
+    // a month with up to 12 open days fits an upright page (room for more names); more days, or the year, go sideways
+    const portrait = !yv && G.dates.length <= 12;
+    const doc = new jsPDF({ orientation: portrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
+    const W = portrait ? 210 : 297, H = portrait ? 297 : 210, M = 12, title = yv ? `the year ${y}` : `${MONTHS_FULL[i]} ${y}`;
+    slipWatermark(doc, W, portrait ? 100 : 62, portrait ? 120 : 100);
     slipHeader(doc, W, M, `Ground attendance  ·  ${yv ? y : `${MONTHS_FULL[i]} ${y}`}`);
     let ty = 41;
-    const note = (t, col, size) => { if (!t) return; if (ty > H - 22) { doc.addPage(); ty = 16; } doc.setFont("helvetica", "normal"); doc.setFontSize(size || 8); doc.setTextColor(...(col || C.GREY)); const ls = doc.splitTextToSize(t, W - 2 * M); doc.text(ls, M, ty); ty += ls.length * 3.6; };
+    const note = (t, col, size) => { if (!t) return; doc.setFont("helvetica", "normal"); doc.setFontSize(size || 8); const ls = doc.splitTextToSize(t, W - 2 * M); if (ty + (ls.length - 1) * 3.6 > H - 14) { doc.addPage(); ty = 16; } doc.setTextColor(...(col || C.GREY)); doc.text(ls, M, ty); ty += ls.length * 3.6; };
     note(groundLine(G), C.INK, 8.6); ty += 2;
     const cross = (cx, cy, s) => { doc.setDrawColor(...C.RED); doc.setLineWidth(0.4); doc.setLineCap("round"); doc.line(cx - s, cy - s, cx + s, cy + s); doc.line(cx - s, cy + s, cx + s, cy - s); };
     const PL = privLabels(), aName = (m) => PL.get(m.id) || m.name;
@@ -3597,9 +3599,18 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const guests = [...G.guests].sort((a, b) => a.name.localeCompare(b.name));
     const base = { font: "helvetica", fontSize: 8, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.3, bottom: 1.3, left: 1.6, right: 1.6 }, minCellHeight: 6.2, valign: "middle", fillColor: false };
     const R = { halign: "right" };
+    // rows shrink (down to 4.6 mm) so the whole list fits on one page; only a very long list goes on to a second page
+    // (bottom = where the table must end so the key and notes still fit above the footer)
+    const fit = (nRows, headH, bottom) => {
+      const rh = Math.max(4.6, Math.min(6.2, (bottom - ty - headH) / Math.max(1, nRows))), pad = rh < 6 ? 0.5 : 1.3;
+      return { ...base, minCellHeight: rh, fontSize: rh < 5.4 ? 7.4 : 8, cellPadding: { top: pad, bottom: pad, left: 1.6, right: 1.6 } };
+    };
+    const lines = (t) => { if (!t) return 0; doc.setFont("helvetica", "normal"); doc.setFontSize(8); return doc.splitTextToSize(t, W - 2 * M).length; };
     if (!G.open.length) note(`No open days recorded for ${title}.`);
     else if (!yv) {
-      const dates = G.dates, n = dates.length, nameW = 46, dw = Math.min(11, (W - 2 * M - nameW - 34) / n);
+      const dates = G.dates, n = dates.length, nameW = portrait ? 58 : 46, dw = Math.min(11, (W - 2 * M - nameW - 34) / n);
+      const shut = [...G.shut].sort((a, b) => a.date.localeCompare(b.date));
+      const shutTxt = shut.length ? `Closed: ${shut.map((g) => `${dayLabel(g.date)} (${whyName(g.why).toLowerCase()}${g.note ? `: ${g.note}` : ""})`).join("; ")}.` : "";
       const body = [], kind = [];
       for (const r of rows) {
         body.push([aName(r.m), ...dates.map(() => ""), String(r.days), r.missed ? String(r.missed) : "-"]);
@@ -3610,10 +3621,11 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
         for (const v of guests) { body.push([v.name, ...dates.map(() => ""), String(v.days), ""]); kind.push(dates.map((d) => (G.open.some((g) => g.date === d && (g.g || []).some((x) => x.toLowerCase() === v.name.toLowerCase())) ? 1 : 0))); }
       }
       const ppl = dates.map((d) => { const day = G.open.filter((g) => g.date === d); return new Set(day.flatMap((g) => g.m || [])).size + new Set(day.flatMap((g) => (g.g || []).map((x) => x.toLowerCase()))).size; });
-      const head = [{ content: "Member", styles: { halign: "left" } }, ...dates.map((d) => { const dd = isoDay(d); return `${dd.getDate()}\n${dd.toLocaleDateString("en-GB", { weekday: "short" })}`; }), { content: "Came", styles: R }, { content: "Didn't", styles: R }];
+      const head = [{ content: "Member", styles: { halign: "left" } }, ...dates.map((d) => { const dd = isoDay(d), wd = dd.toLocaleDateString("en-GB", { weekday: "short" }); return `${dd.getDate()}\n${dw < 8 ? wd.slice(0, 2) : wd}`; }), { content: "Came", styles: R }, { content: "Didn't", styles: R }];
+      const st = fit(body.length + 1, 9, H - 20.5 - lines(shutTxt) * 3.6);
       doc.autoTable({ startY: ty, margin: { left: M, right: M, top: 14, bottom: 16 }, theme: "grid", head: [head], body,
         foot: [[{ content: "People that day", styles: { halign: "left" } }, ...ppl.map(String), "", ""]],
-        styles: base, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold", fontSize: 7, halign: "center" }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold", fontSize: 7.4, halign: "center" },
+        styles: st, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold", fontSize: 7, halign: "center", cellPadding: { top: 1.1, bottom: 1.1, left: 0.6, right: 0.6 } }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold", fontSize: 7.4, halign: "center" },
         columnStyles: { 0: { cellWidth: nameW, halign: "left" }, ...Object.fromEntries(dates.map((_, k) => [k + 1, { cellWidth: dw, halign: "center" }])), [n + 1]: { cellWidth: 15, halign: "right", fontStyle: "bold" }, [n + 2]: { cellWidth: 19, halign: "right" } },
         tableWidth: nameW + dw * n + 34, showFoot: "lastPage",
         didDrawCell: (c) => {
@@ -3621,17 +3633,17 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
           const k = kind[c.row.index], col = c.column.index - 1;
           if (!k || col < 0 || col >= n) return;
           const cx = c.cell.x + c.cell.width / 2, cy = c.cell.y + c.cell.height / 2;
-          if (k[col] === 1) drawTick(doc, cx, cy, 3.4, C.GREEN); else if (k[col] === -1) cross(cx, cy, 1.05);
+          const sz = Math.min(3.4, c.cell.height * 0.62);
+          if (k[col] === 1) drawTick(doc, cx, cy, sz, C.GREEN); else if (k[col] === -1) cross(cx, cy, Math.min(1.05, c.cell.height * 0.19));
         } });
       ty = doc.lastAutoTable.finalY + 5;
       // the key, drawn (the PDF fonts have no tick or cross)
-      if (ty > H - 22) { doc.addPage(); ty = 16; }
+      if (ty > H - 14) { doc.addPage(); ty = 16; }
       drawTick(doc, M + 1.6, ty - 1, 3.2, C.GREEN); cross(M + 30, ty - 1, 1);
       doc.setFont("helvetica", "normal"); doc.setFontSize(7.6); doc.setTextColor(...C.GREY);
       doc.text("came", M + 4.4, ty); doc.text("didn't come", M + 32.4, ty); doc.text("blank: not a member yet, or inactive, that day", M + 52, ty);
       ty += 5;
-      const shut = [...G.shut].sort((a, b) => a.date.localeCompare(b.date));
-      if (shut.length) note(`Closed: ${shut.map((g) => `${dayLabel(g.date)} (${whyName(g.why).toLowerCase()}${g.note ? `: ${g.note}` : ""})`).join("; ")}.`, C.INK);
+      note(shutTxt, C.INK);
     } else {
       const ms = G.months, body = [];
       for (const r of rows) {
@@ -3644,9 +3656,10 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
         for (const v of guests) body.push([v.name, ...ms.map((x) => { const q = x.guests.find((g) => g.name.toLowerCase() === v.name.toLowerCase()); return q ? String(q.days) : ""; }), String(v.days), "", ""]);
       }
       const head = [{ content: "Member", styles: { halign: "left" } }, ...MONTHS, { content: "Came", styles: R }, { content: "Didn't", styles: R }, { content: "Came %", styles: R }];
+      const st = fit(body.length + 2, 7, H - 23);
       doc.autoTable({ startY: ty, margin: { left: M, right: M, top: 14, bottom: 16 }, theme: "grid", head: [head], body,
         foot: [[{ content: "Days open", styles: { halign: "left" } }, ...ms.map((x) => (x.openDays ? String(x.openDays) : "")), String(G.openDays), "", ""], [{ content: "Days closed", styles: { halign: "left" } }, ...ms.map((x) => (x.shutDays ? String(x.shutDays) : "")), String(G.shutDays), "", ""]],
-        styles: base, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold", fontSize: 7.6, halign: "center" }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold", fontSize: 7.6, halign: "center" },
+        styles: st, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold", fontSize: 7.6, halign: "center" }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold", fontSize: 7.6, halign: "center" },
         columnStyles: { 0: { cellWidth: 46, halign: "left" }, ...Object.fromEntries(MONTHS.map((_, k) => [k + 1, { cellWidth: 14.4, halign: "center" }])), 13: { cellWidth: 15, halign: "right", fontStyle: "bold" }, 14: { cellWidth: 15, halign: "right" }, 15: { cellWidth: 17, halign: "right" } },
         tableWidth: 46 + 14.4 * 12 + 47, showFoot: "lastPage" });
       ty = doc.lastAutoTable.finalY + 5;
@@ -7090,7 +7103,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.21.1";
+  const APP_VERSION = "1.21.2";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
