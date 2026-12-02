@@ -884,6 +884,8 @@ i.c-oth { background: var(--warn); } i.c-equip { background: var(--ok); } i.c-ev
 .rep-empty { color: var(--muted); font-size: 13.5px; margin: 4px 0; }
 .rep-apv { margin-top: 10px; font-size: 13px; font-weight: 600; }
 .rep-apv.ok { color: var(--ok); } .rep-apv.due { color: var(--due); } .rep-apv.wait { color: var(--muted); }
+.rep-note { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.rep-note.top { margin: -4px 0 6px; }
 .tile { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px 14px; padding: 16px; align-items: start; }
 .tile-ic { grid-row: span 2; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
 .tile-ic .ic { width: 22px; height: 22px; }
@@ -3082,9 +3084,19 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   const sRs = (n) => `${n < 0 ? "−" : ""}${rs(Math.abs(n))}`;
   function apvText(D) {
     if (D.ahead) return { cls: "wait", t: "This month hasn't been reached yet." };
-    if (!D.a) return { cls: "wait", t: "Not approved yet." };
+    if (!D.a) return { cls: "wait", t: "Figures not yet confirmed in the app (Approve on the Payments page)." };
     const when = longDate(localDay(D.a.t));
-    return D.changed.length ? { cls: "due", t: `Changed after approval (approved by ${D.a.by || "someone"} on ${when}): ${D.changed.map((c) => `${FIG_NAMES[c.k]} ${rs(c.was)} → ${rs(c.now)}`).join("; ")}` } : { cls: "ok", t: `Approved by ${D.a.by || "someone"} on ${when}.` };
+    return D.changed.length ? { cls: "due", t: `Changed after the figures were confirmed in the app by ${D.a.by || "someone"} on ${when}: ${D.changed.map((c) => `${FIG_NAMES[c.k]} ${rs(c.was)} → ${rs(c.now)}`).join("; ")}` } : { cls: "ok", t: `Figures confirmed in the app by ${D.a.by || "someone"} on ${when}, unchanged since.` };
+  }
+  // plain-words notes under the figures (the same on the screen, in the PDF and in Excel)
+  function mrepNotes(D) {
+    const mn = MONTHS_FULL[D.i], st = D.st, waiting = D.extra.reduce((t, r) => t + r.amount, 0);
+    return {
+      paid: `Paid for ${mn}: ${rs(st.cashIn)}${st.fromEarlier ? ` + ${rs(st.fromEarlier)} paid extra in earlier months` : ""} = ${rs(st.collected)} used for ${mn}'s fees + ${rs(st.extra)} extra, kept for later months.`,
+      advance: `Paid in advance (${rs(D.f.held)}) is money already received by the end of ${mn} for later months. It is part of the cash in hand, not ${mn}'s income.`,
+      dues: `Short = still unpaid for ${mn}. Owes up to ${MONTHS[D.i]} = everything still unpaid up to ${mn}, earlier months included.`,
+      waiting: waiting !== st.extra ? `${rs(st.extra)} of this was paid extra in ${mn}; the rest was paid extra in earlier months and is still waiting.` : "",
+    };
   }
   function mreportHTML() {
     const i = Number.isInteger(S.repMonth) ? S.repMonth : S.month, D = mrepData(i), y = D.y, f = D.f, st = D.st;
@@ -3094,21 +3106,22 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const stmt = MREP_LINES.map(([k, l, sg]) => { const v = mrepVal(f, k); return `<tr class="${k === "close" ? "tot" : k === "cash" ? "big" : ""}"><td>${sg ? `${sg} ` : ""}${l}</td><td class="r${v < 0 ? " neg" : ""}">${sRs(v)}</td></tr>`; }).join("");
     const ap = apvText(D);
     const owedN = D.rows.filter((r) => isOwed(r.m, y, i)).length;
+    const NT = mrepNotes(D);
     const mem = `<table class="rep-tbl"><tr><td>Members charged this month</td><td class="r">${owedN}</td></tr><tr><td>Paid in full</td><td class="r">${st.full}</td></tr><tr><td>Part paid</td><td class="r">${st.partN}${st.partSum ? ` · ${rs(st.partSum)}` : ""}</td></tr><tr><td>Not paid in full</td><td class="r">${st.shortN}${st.shortSum ? ` · ${rs(st.shortSum)} short` : ""}</td></tr>
-      <tr><td>Money recorded for ${MONTHS_FULL[i]}<small>cash paid for this month</small></td><td class="r">${rs(st.cashIn)}</td></tr><tr><td>Applied to ${MONTHS_FULL[i]}<small>${st.fromEarlier ? `includes ${rs(st.fromEarlier)} paid extra earlier` : "up to the fee for each member"}</small></td><td class="r">${rs(st.collected)}</td></tr><tr><td>Extra moving to later months</td><td class="r">${rs(st.extra)}</td></tr></table>`;
+      <tr><td>Paid for ${MONTHS_FULL[i]}<small>money recorded for this month</small></td><td class="r">${rs(st.cashIn)}</td></tr><tr><td>Used for ${MONTHS_FULL[i]}'s fees<small>${st.fromEarlier ? `includes ${rs(st.fromEarlier)} paid extra earlier` : "up to the fee for each member"}</small></td><td class="r">${rs(st.collected)}</td></tr><tr><td>Extra paid this month<small>kept for later months</small></td><td class="r">${rs(st.extra)}</td></tr></table><p class="rep-note">${esc(NT.paid)}</p>`;
     const nm = (m) => `${esc(m.name)}${m.private ? lockMark(m) : ""}`;
-    const dueT = D.due.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Paid</th><th class="r">Short</th><th class="r">Owes up to ${MONTHS[i]}</th></tr>${D.due.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.paid)}</td><td class="r neg">${rs(r.short)}</td><td class="r">${r.total ? rs(r.total) : "-"}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td></td><td class="r neg">${rs(D.due.reduce((t, r) => t + r.short, 0))}</td><td></td></tr></table>` : `<p class="rep-empty">${D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it."}</p>`;
-    const extT = D.extra.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Moves on</th></tr>${D.extra.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.amount)}</td></tr>`).join("")}</table>` : `<p class="rep-empty">No extra money moves on from ${MONTHS_FULL[i]}.</p>`;
+    const dueT = D.due.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Paid</th><th class="r">Short</th><th class="r">Owes up to ${MONTHS[i]}</th></tr>${D.due.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.paid)}</td><td class="r neg">${rs(r.short)}</td><td class="r">${r.total ? rs(r.total) : "-"}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td></td><td class="r neg">${rs(D.due.reduce((t, r) => t + r.short, 0))}</td><td></td></tr></table><p class="rep-note">${esc(NT.dues)}</p>` : `<p class="rep-empty">${D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it."}</p>`;
+    const extT = D.extra.length ? `<table class="rep-tbl"><tr><th>Member</th><th class="r">Waiting</th></tr>${D.extra.map((r) => `<tr><td>${nm(r.m)}</td><td class="r">${rs(r.amount)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td class="r">${rs(D.extra.reduce((t, r) => t + r.amount, 0))}</td></tr></table>${NT.waiting ? `<p class="rep-note">${esc(NT.waiting)}</p>` : ""}` : `<p class="rep-empty">No extra money is waiting for later months.</p>`;
     const bills = [];
     if (D.e.amount > 0) bills.push(`<tr><td>Electricity bill<small>${D.e.signed ? "Signed" : "Not signed yet"}${D.e.t ? ` · ${esc(longDate(D.e.t))}` : ""}</small></td><td class="r">${rs(D.e.amount)}</td></tr>`);
     for (const x of D.exps) bills.push(`<tr><td>${esc(x.desc || catName(x.cat))}<small>${esc(catName(x.cat))}${x.t ? ` · ${esc(longDate(x.t))}` : ""}${x.no ? ` · ${esc(x.no)}` : ""}${x.chk ? " · checked" : ""}</small></td><td class="r">${rs(x.amount)}</td></tr>`);
     const billT = bills.length ? `<table class="rep-tbl">${bills.join("")}<tr class="tot"><td>Total spent</td><td class="r">${rs(D.e.amount + D.exps.reduce((t, x) => t + x.amount, 0))}</td></tr></table>` : `<p class="rep-empty">No bills in ${MONTHS_FULL[i]}.</p>`;
     const incT = D.incs.length ? `<table class="rep-tbl">${D.incs.map((x) => `<tr><td>${esc(x.desc || (x.from ? `From ${x.from}` : "Income"))}<small>${x.src === "donation" ? "Donation" : x.src === "event" ? "Event" : "Other"}${x.t ? ` · ${esc(longDate(x.t))}` : ""}${x.no ? ` · ${esc(x.no)}` : ""}</small></td><td class="r">${rs(x.amount)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td class="r">${rs(D.incs.reduce((t, x) => t + x.amount, 0))}</td></tr></table>` : `<p class="rep-empty">No other income in ${MONTHS_FULL[i]}.</p>`;
     return `${head}
-      <section class="card rep-sec"><h3>Financial statement</h3><table class="rep-tbl">${stmt}</table><p class="rep-apv ${ap.cls}">${esc(ap.t)}</p></section>
+      <section class="card rep-sec"><h3>Financial statement</h3><table class="rep-tbl">${stmt}</table><p class="rep-apv ${ap.cls}">${esc(ap.t)}</p><p class="rep-note">${esc(NT.advance)}</p></section>
       <section class="card rep-sec"><h3>Members</h3>${mem}</section>
       <section class="card rep-sec"><h3>Still to pay for ${MONTHS_FULL[i]}</h3>${dueT}</section>
-      <section class="card rep-sec"><h3>Paid ahead</h3>${extT}</section>
+      <section class="card rep-sec"><h3>Paid ahead</h3><p class="rep-note top">Extra money waiting for later months, after ${MONTHS_FULL[i]}'s fee</p>${extT}</section>
       <section class="card rep-sec"><h3>Bills</h3>${billT}</section>
       <section class="card rep-sec"><h3>Other income</h3>${incT}</section>`;
   }
@@ -3120,7 +3133,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     slipWatermark(doc, W, 100, 120);
     slipHeader(doc, W, M, `Monthly report  ·  ${mName}`);
     const money = (n) => `Rs. ${n < 0 ? "-" : ""}${fmt(Math.abs(n))}`;
-    const base = { font: "helvetica", fontSize: 8.8, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.5, bottom: 1.5, left: 2.5, right: 2.5 }, fillColor: false };
+    const base = { font: "helvetica", fontSize: 8.6, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.2, bottom: 1.2, left: 2.5, right: 2.5 }, fillColor: false };
     const title = (t, yy) => { doc.setFont("helvetica", "bold"); doc.setFontSize(8.2); doc.setTextColor(...C.GOLDD); doc.text(t.toUpperCase(), M, yy); return yy + 2.5; };
     let ty = title("Financial statement", 44);
     doc.autoTable({
@@ -3132,25 +3145,47 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     // the month at a glance, beside the statement
     const gx = M + 128, gw = W - M - gx;
     doc.setFillColor(...C.CREAM); doc.roundedRect(gx, ty, gw, 62, 2, 2, "F");
-    const glance = [["Monthly fee", money(D.fee)], ["Paid in full", String(st.full)], ["Part paid", `${st.partN}${st.partSum ? ` (${money(st.partSum)})` : ""}`], ["Not paid in full", String(st.shortN)], ["Short this month", money(st.shortSum)], ["Recorded for the month", money(st.cashIn)], ["Extra moving on", money(st.extra)]];
+    const glance = [["Monthly fee", money(D.fee)], ["Paid in full", String(st.full)], ["Part paid", `${st.partN}${st.partSum ? ` (${money(st.partSum)})` : ""}`], ["Not paid in full", String(st.shortN)], ["Short this month", money(st.shortSum)], [`Paid for ${MONTHS[i]}`, money(st.cashIn)], [`Used for ${MONTHS[i]}'s fees`, money(st.collected)], ["Extra paid this month", money(st.extra)]];
     let gy = ty + 6;
-    for (const [l, v] of glance) { doc.setFont("helvetica", "normal"); doc.setFontSize(7.6); doc.setTextColor(...C.GREY); doc.text(l, gx + 4, gy); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...C.INK); doc.text(v, gx + gw - 4, gy, { align: "right" }); gy += 8.2; }
+    for (const [l, v] of glance) { doc.setFont("helvetica", "normal"); doc.setFontSize(7.6); doc.setTextColor(...C.GREY); doc.text(l, gx + 4, gy); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...C.INK); doc.text(v, gx + gw - 4, gy, { align: "right" }); gy += 7.2; }
     ty = Math.max(doc.lastAutoTable.finalY, ty + 62) + 4;
-    const ap = apvText(D);
+    const ap = apvText(D), NT = mrepNotes(D);
     doc.setFont("helvetica", "bold"); doc.setFontSize(8.4); doc.setTextColor(...(ap.cls === "ok" ? C.GREEN : ap.cls === "due" ? C.RED : C.GREY));
-    const apLines = doc.splitTextToSize(ap.t, W - 2 * M); doc.text(apLines, M, ty); ty += apLines.length * 3.8 + 5;
-    const table = (t, head, body, cols, empty, foot) => {
-      if (ty > H - 40) { doc.addPage(); ty = 18; }
+    const apLines = doc.splitTextToSize(ap.t.replace(/ → /g, " to "), W - 2 * M); doc.text(apLines, M, ty); ty += apLines.length * 3.8 + 0.6;
+    const note = (t) => { if (!t) return; doc.setFont("helvetica", "normal"); doc.setFontSize(7.6); doc.setTextColor(...C.GREY); const ls = doc.splitTextToSize(t, W - 2 * M); doc.text(ls, M, ty); ty += ls.length * 3.3; };
+    note(NT.paid); note(NT.advance); ty += 4.5;
+    const table = (t, head, body, cols, empty, foot, after) => {
+      if (ty > H - (body.length ? 40 : 24)) { doc.addPage(); ty = 18; }
       ty = title(t, ty);
+      // an empty section is one line, not an empty table
+      if (!body.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(8.6); doc.setTextColor(...C.GREY); doc.text(empty, M, ty + 3.2); ty += 9; return; }
       const footRow = foot ? foot.map((v, k) => ({ content: v, styles: cols[k] && cols[k].halign === "right" ? { halign: "right" } : {} })) : null;
       doc.autoTable({ startY: ty, margin: { left: M, right: M, top: 16, bottom: 18 }, theme: "grid", head: [head], body: body.length ? body : [[{ content: empty, colSpan: head.length, styles: { halign: "center", textColor: C.GREY } }]], foot: body.length && footRow ? [footRow] : undefined,
         styles: base, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold" }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold" }, columnStyles: cols, showFoot: "lastPage" });
-      ty = doc.lastAutoTable.finalY + 7;
+      ty = doc.lastAutoTable.finalY + 3.6;
+      if (after) note(after);
+      ty += 2.6;
     };
     const R = { halign: "right" };
+    // when both lists fit on this page, "Still to pay" and "Paid ahead" sit side by side
+    const rowsH = (n) => (n + 2) * 5.4 + 8;
+    if (D.due.length && D.extra.length && ty + Math.max(rowsH(D.due.length), rowsH(D.extra.length)) + 12 < H - 50) {
+      const lw = 116, rx = M + lw + 6, top0 = ty;
+      const side = (t, x, w, head, body, cols, foot) => {
+        doc.setFont("helvetica", "bold"); doc.setFontSize(8.2); doc.setTextColor(...C.GOLDD); doc.text(t.toUpperCase(), x, top0);
+        doc.autoTable({ startY: top0 + 2.5, margin: { left: x, right: W - x - w }, tableWidth: w, theme: "grid", head: [head], body, foot: [foot.map((v, k) => ({ content: v, styles: cols[k] && cols[k].halign === "right" ? { halign: "right" } : {} }))],
+          styles: base, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold" }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold" }, columnStyles: cols, showFoot: "lastPage" });
+        return doc.lastAutoTable.finalY;
+      };
+      const y1 = side(`Still to pay for ${MONTHS_FULL[i]}`, M, lw, ["Member", { content: "Paid", styles: R }, { content: "Short", styles: R }, { content: `Owes up to ${MONTHS[i]}`, styles: R }], D.due.map((r) => [pubName(r.m), money(r.paid), money(r.short), r.total ? money(r.total) : "-"]),
+        { 1: { ...R, cellWidth: 21 }, 2: { ...R, cellWidth: 21, textColor: C.RED }, 3: { ...R, cellWidth: 27 } }, ["Total", "", money(D.due.reduce((t, r) => t + r.short, 0)), ""]);
+      const y2 = side("Paid ahead (waiting)", rx, W - M - rx, ["Member", { content: "Waiting", styles: R }], D.extra.map((r) => [pubName(r.m), money(r.amount)]), { 1: { ...R, cellWidth: 22 } }, ["Total", money(D.extra.reduce((t, r) => t + r.amount, 0))]);
+      ty = Math.max(y1, y2) + 3.6; note(NT.dues); note(NT.waiting); ty += 2.6;
+    } else {
     table(`Still to pay for ${MONTHS_FULL[i]}`, ["Member", { content: "Paid", styles: R }, { content: "Short", styles: R }, { content: `Owes up to ${MONTHS[i]}`, styles: R }], D.due.map((r) => [pubName(r.m), money(r.paid), money(r.short), r.total ? money(r.total) : "-"]),
-      { 1: { ...R, cellWidth: 28 }, 2: { ...R, cellWidth: 28, textColor: C.RED }, 3: { ...R, cellWidth: 30 } }, D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it.", ["Total", "", money(D.due.reduce((t, r) => t + r.short, 0)), ""]);
-    table("Paid ahead (extra moving to later months)", ["Member", { content: "Moves on", styles: R }], D.extra.map((r) => [pubName(r.m), money(r.amount)]), { 1: { ...R, cellWidth: 34 } }, `No extra money moves on from ${MONTHS_FULL[i]}.`, ["Total", money(D.extra.reduce((t, r) => t + r.amount, 0))]);
+      { 1: { ...R, cellWidth: 28 }, 2: { ...R, cellWidth: 28, textColor: C.RED }, 3: { ...R, cellWidth: 30 } }, D.ahead ? "This month hasn't been reached yet." : "Everyone charged this month has paid it.", ["Total", "", money(D.due.reduce((t, r) => t + r.short, 0)), ""], NT.dues);
+    table(`Paid ahead (money waiting for later months)`, ["Member", { content: "Waiting", styles: R }], D.extra.map((r) => [pubName(r.m), money(r.amount)]), { 1: { ...R, cellWidth: 34 } }, "No extra money is waiting for later months.", ["Total", money(D.extra.reduce((t, r) => t + r.amount, 0))], NT.waiting);
+    }
     const bills = [];
     if (D.e.amount > 0) bills.push([D.e.t ? longDate(D.e.t) : "-", `ELEC-${String(y).slice(2)}${String(i + 1).padStart(2, "0")}`, "Electricity bill", D.e.signed ? "Signed" : "Not signed", money(D.e.amount)]);
     for (const x of D.exps) bills.push([x.t ? longDate(x.t) : "-", x.no || "-", `${x.desc || ""}${x.to ? ` (paid to ${x.to})` : ""}`, `${catName(x.cat)}${x.chk ? " · checked" : ""}`, money(x.amount)]);
@@ -3158,16 +3193,16 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     table("Other income", ["Date", "No.", "For", { content: "Amount", styles: R }], D.incs.map((x) => [x.t ? longDate(x.t) : "-", x.no || "-", x.desc || (x.from ? `From ${x.from}` : "Income"), money(x.amount)]), { 0: { cellWidth: 25 }, 1: { cellWidth: 29 }, 3: { ...R, cellWidth: 26 } }, `No other income in ${MONTHS_FULL[i]}.`, ["", "", "Total", money(D.incs.reduce((t, x) => t + x.amount, 0))]);
     // signatures
     // the signature line sits under the last table when it fits above the footer, else on a page of its own
-    let sy = ty + 9;
+    let sy = ty + 10;
     const sh = 12;
     if (sy + 5 > H - 13) { doc.addPage(); sy = 40; }
     sigRow(M, W - M, 56, [checker() ? (x, w) => sigBlock(doc, x, sy, w, sh, 2, `Accounts checked by ${checker()}`) : null, approverBlock(doc, sy, sh), (x, w) => sigBlock(doc, x, sy, w, sh, 1, "Prepared by the club collector")]);
-    const n = doc.getNumberOfPages();
+    const n = doc.getNumberOfPages(), madeAt = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     for (let p = 1; p <= n; p++) {
       doc.setPage(p);
       doc.setDrawColor(...C.LINE); doc.setLineWidth(0.3); doc.line(M, H - 12, W - M, H - 12);
       doc.setFont("helvetica", "normal"); doc.setFontSize(7.2); doc.setTextColor(...C.GREY);
-      doc.text(`Pirampady Sports Club  ·  Monthly report ${mName}  ·  Issued ${issuedToday()}`, M, H - 7.5);
+      doc.text(`Pirampady Sports Club  ·  Monthly report ${mName}  ·  Made ${issuedToday()} at ${madeAt}`, M, H - 7.5);
       doc.text(`Page ${p} of ${n}`, W - M, H - 7.5, { align: "right" });
     }
     return doc.output("blob");
@@ -3225,11 +3260,11 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   function monthReportXlsx(i) {
     const D = mrepData(i), y = D.y, f = D.f, st = D.st, mName = `${MONTHS_FULL[i]} ${y}`, H = (t) => ({ v: t, h: 1 });
-    const ap = apvText(D);
-    const statement = [[{ v: "Pirampady Sports Club", t: 1 }], [{ v: `Monthly report · ${mName}`, b: 1 }], [`Issued ${issuedToday()}`], [],
-      [H("Line"), H("Rs.")], ...MREP_LINES.map(([k, l, sg]) => [(sg ? sg + " " : "") + l, (k === "close" || k === "cash") ? { v: mrepVal(f, k), b: 1 } : mrepVal(f, k)]), [], [ap.t], [],
-      [H("This month"), H("")], ["Monthly fee", D.fee], ["Paid in full (members)", st.full], ["Part paid (members)", st.partN], ["Part paid (Rs.)", st.partSum], ["Not paid in full (members)", st.shortN], ["Short this month (Rs.)", st.shortSum], [`Recorded for ${MONTHS_FULL[i]}`, st.cashIn], [`Applied to ${MONTHS_FULL[i]}`, st.collected], ["Of which paid extra earlier", st.fromEarlier], ["Extra moving to later months", st.extra]];
-    const members = [[H("Member"), H("Status"), H("Fee"), H("Paid for the month"), H("Applied to the month"), H("Moves on"), H(`Owes up to ${MONTHS[i]}`)],
+    const ap = apvText(D), NT = mrepNotes(D);
+    const statement = [[{ v: "Pirampady Sports Club", t: 1 }], [{ v: `Monthly report · ${mName}`, b: 1 }], [`Made ${issuedToday()} at ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`], [],
+      [H("Line"), H("Rs.")], ...MREP_LINES.map(([k, l, sg]) => [(sg ? sg + " " : "") + l, (k === "close" || k === "cash") ? { v: mrepVal(f, k), b: 1 } : mrepVal(f, k)]), [], [ap.t], [NT.advance], [],
+      [H("This month"), H("")], ["Monthly fee", D.fee], ["Paid in full (members)", st.full], ["Part paid (members)", st.partN], ["Part paid (Rs.)", st.partSum], ["Not paid in full (members)", st.shortN], ["Short this month (Rs.)", st.shortSum], [`Paid for ${MONTHS_FULL[i]}`, st.cashIn], ["Paid extra in earlier months, used now", st.fromEarlier], [`Used for ${MONTHS_FULL[i]}'s fees`, st.collected], ["Extra paid this month (kept for later)", st.extra], [], [NT.paid], [NT.dues]];
+    const members = [[H("Member"), H("Status"), H("Fee"), H("Paid for the month"), H("Used for the month's fee"), H("Waiting for later months"), H(`Owes up to ${MONTHS[i]}`)],
       ...D.rows.map((r) => [pubName(r.m), r.status, r.fee, r.cash, r.covered, r.cout, r.upTo])];
     members.push([{ v: "Total", b: 1 }, "", "", { v: D.rows.reduce((t, r) => t + r.cash, 0), b: 1 }, { v: D.rows.reduce((t, r) => t + r.covered, 0), b: 1 }, { v: D.rows.reduce((t, r) => t + r.cout, 0), b: 1 }, ""]);
     const bills = [[H("Date"), H("Bill no."), H("For"), H("Type"), H("Paid to"), H("Checked"), H("Amount")]];
@@ -6526,7 +6561,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.19.2";
+  const APP_VERSION = "1.19.3";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
