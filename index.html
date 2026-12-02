@@ -6611,6 +6611,13 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       didParseCell: (data) => {
         if (data.section === "head" && data.column.index === 1) data.cell.styles.halign = "left";
         if (data.section === "body" && (data.row.index === r1Idx || data.row.index === r4Idx)) { data.cell.styles.fillColor = STRONG; data.cell.styles.fontStyle = "bold"; data.cell.styles.fontSize = (tight ? TF : 8.5) + 0.4; }
+        // a long amount (e.g. "Adv 24,700") gets a little smaller, so it stays on one line
+        if (data.section === "body" && data.column.index >= 2 && colStyles[data.column.index] && colStyles[data.column.index].cellWidth && (data.cell.text || []).length === 1) {
+          const room = colStyles[data.column.index].cellWidth - 3.2, txt = data.cell.text[0];
+          let fs = data.cell.styles.fontSize; doc.setFont("helvetica", data.cell.styles.fontStyle === "bold" ? "bold" : "normal"); doc.setFontSize(fs);
+          while (fs > 6 && doc.getTextWidth(txt) > room) { fs = Math.round((fs - 0.3) * 10) / 10; doc.setFontSize(fs); }
+          data.cell.styles.fontSize = fs;
+        }
       },
       didDrawCell: (data) => {
         if (data.section !== "body") return;
@@ -6772,13 +6779,13 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     doc.addImage(LOGO, "JPEG", (W - w) / 2, y, w, w * 372 / 420);
     doc.restoreGraphicsState();
   }
-  function stamp(doc, x, y, w, h, ok, big, small) {
-    const C = PDF_C, col = ok ? C.GREEN : C.RED;
+  function stamp(doc, x, y, w, h, ok, big, small, grey) {
+    const C = PDF_C, col = grey ? C.GREY : ok ? C.GREEN : C.RED;
     doc.setDrawColor(...col); doc.setLineWidth(0.9); doc.roundedRect(x, y, w, h, 2.2, 2.2, "S");
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...col);
     doc.text(small, x + w / 2, y + 5.2, { align: "center" });
     doc.setFontSize(big.length > 9 ? 12 : 14);
-    if (ok) { drawTick(doc, x + w / 2 - doc.getTextWidth(big) / 2 - 2.6, y + h - 5.1, 3.6, col); doc.text(big, x + w / 2 + 2, y + h - 3.6, { align: "center" }); }
+    if (ok && !grey) { drawTick(doc, x + w / 2 - doc.getTextWidth(big) / 2 - 2.6, y + h - 5.1, 3.6, col); doc.text(big, x + w / 2 + 2, y + h - 3.6, { align: "center" }); }
     else doc.text(big, x + w / 2, y + h - 3.6, { align: "center" });
   }
   // One A5 page per member: their own payments, dates, receipt numbers and what they still owe.
@@ -6809,6 +6816,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     }
     const upto = last >= 0 ? `${MONTHS[last].toUpperCase()} ${y}` : String(y);
     if (d.due > 0) stamp(doc, W - M - 41, 42, 37, 19, false, `Rs. ${fmt(d.due)}`, `TO PAY · UP TO ${upto}`);
+    else if (m.removed) { const L = leftOf(m); stamp(doc, W - M - 41, 42, 37, 19, true, "LEFT", L ? `LEFT IN ${MONTHS[L.m].toUpperCase()} ${L.y}` : "LEFT THE CLUB", true); }
     else if (om.length || d.paid > 0 || d.bf) stamp(doc, W - M - 41, 42, 37, 19, true, "PAID UP", d.due < 0 ? `+ Rs. ${fmt(-d.due)} AHEAD` : `UP TO ${upto}`);
     // months table
     const months = new Set();
@@ -6819,7 +6827,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const body = [];
     for (const k of [...months].sort((a, b) => a - b)) {
       const a = amt(m.id, k), parts = partsOf(m.id, k), n = Math.max(1, parts.length), c = cvs[k], fee = feeAt(y, k);
-      const from = c.src >= 0 ? MONTHS[c.src] : "earlier";
+      const from = c.src >= 0 ? MONTHS[c.src] : "";
       let status;
       if (c.skip) status = { content: a > 0 && c.cout > 0 ? `No fee\n+${fmt(c.cout)} to ${k < 11 ? MONTHS[k + 1] : "next yr"}` : "No fee", styles: { textColor: a > 0 ? C.BLUE : C.GREY, fontStyle: a > 0 ? "bold" : "normal" } };
       else if (c.covered === 0) status = { content: isOwed(m, y, k) ? "Not paid" : "-", styles: { textColor: isOwed(m, y, k) ? C.RED : C.GREY, fontStyle: "bold" } };
@@ -6827,7 +6835,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       else status = { content: `Rs. ${fmt(fee - c.covered)} left`, styles: { textColor: C.AMBER, fontStyle: "bold" } };
       status.rowSpan = n;
       const month = { content: MONTHS_FULL[k], rowSpan: n, styles: { fontStyle: "bold" } };
-      if (!parts.length) { body.push([month, c.cin > 0 ? `From ${from} extra` : "-", c.cin > 0 ? `Rs. ${fmt(Math.min(c.cin, fee))}` : "-", "", status]); continue; }
+      if (!parts.length) { body.push([month, c.cin > 0 ? (from ? `From ${from} extra` : "Earlier extra") : "-", c.cin > 0 ? `Rs. ${fmt(Math.min(c.cin, fee))}` : "-", "", status]); continue; }
       parts.forEach((p, j) => {
         const cells = [p.t ? longDate(p.t) : "Earlier", `Rs. ${fmt(p.a)}`, { content: p.r || "-", styles: { textColor: p.r ? C.INK : C.GREY } }];
         body.push(j === 0 ? [month, ...cells, status] : cells);
@@ -7495,7 +7503,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.23.0";
+  const APP_VERSION = "1.23.1";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
