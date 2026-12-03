@@ -925,6 +925,9 @@ i.c-oth { background: var(--warn); } i.c-equip { background: var(--ok); } i.c-ev
 .gbar i { display: block; height: 100%; background: var(--brand); }
 .gatt th small { font-weight: 500; }
 .gmt th:not(:first-child), .gmt td:not(:first-child) { padding-left: 10px; white-space: nowrap; }
+.gr-tile { display: grid; gap: 8px; }
+.gr-tile .inrow { flex-wrap: wrap; }
+.gr-tile select { width: 100%; max-width: 260px; min-height: 42px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; padding: 0 12px; }
 .glink { background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
 .gowe-sec { border-color: var(--due); }
 .groll-i small.gowe { color: var(--due); font-weight: 600; }
@@ -3054,6 +3057,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const tiles = [
       tileHTML("statement", "Monthly report", "The month's statement, who still owes, bills and income · PDF or Excel", `<span class="inrow"><button type="button" class="btn primary" data-act="mrep" data-m="${i}">Open ${MONTHS[i]} ${y}</button></span>`),
       tileHTML("statement", "Yearly report", `The whole of ${y} in one PDF: the summary, then every record (who paid each month, payments, bills, income, events, birthdays, handovers, ground days)`, `<span class="inrow"><button type="button" class="btn primary" data-act="yrep-pdf">${icon("download")}Full PDF</button><button type="button" class="btn" data-act="yrep-sum">Summary</button><button type="button" class="btn" data-act="yrep-xlsx">Excel</button></span>`),
+      tileHTML("statement", "Ground report", "Only the ground: days open and closed (and why), every day, who came and who didn't, visitors · PDF or Excel",
+        `<div class="gr-tile"><select id="grRepMonth" aria-label="Ground report period">${MONTHS_FULL.map((x, k) => `<option value="${k}"${k === grSel(y) ? " selected" : ""}>${x} ${y}</option>`).join("")}<option value="-1"${grSel(y) === -1 ? " selected" : ""}>Whole year ${y}</option></select><span class="inrow"><button type="button" class="btn primary" data-act="gr-rep">${icon("download")}PDF</button><button type="button" class="btn" data-act="gr-xlsx">Excel</button><button type="button" class="btn" data-act="gr-pdf">Attendance</button></span></div>`),
       tileHTML("doc", "Yearly register", `Every member, month by month, with both signatures`, sendAs() === "picture"
         ? `<span class="inrow"><button type="button" class="btn primary" data-act="pdf">${icon("send")}Share picture</button><button type="button" class="btn" data-act="pdf-file">${icon("download")}PDF</button></span>`
         : `<button type="button" class="btn primary" data-act="pdf">${icon("download")}Download PDF</button>`),
@@ -3787,6 +3792,149 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     deliverFile(blob, `${name}${kind === "sum" ? "_summary" : ""}.pdf`, "application/pdf", true).then((how) => { if (how === "downloaded") toast("Yearly report saved to your Downloads."); }).catch(() => toast("The yearly report couldn't be shared. Try again."));
   }
 
+
+  /* ---------- the ground report (1.24): only the ground, for a month or the whole year ---------- */
+  function groundReportData(y, i) {
+    const G = groundMonth(y, i), PL = privLabels(), nm = (m) => PL.get(m.id) || m.name, last = new Map();
+    for (const g of G.open) for (const id of g.m || []) if (!last.has(id) || g.date > last.get(id)) last.set(id, g.date);
+    const days = [...G.recs].sort((a, b) => a.date.localeCompare(b.date) || String(a.from || "").localeCompare(String(b.from || "")));
+    const byId = new Map(allMembers().map((m) => [m.id, m]));
+    const names = (ids) => (ids || []).map((id) => (byId.get(id) ? nm(byId.get(id)) : "?"));
+    return { G, nm, last, days, names, label: G.yearView ? String(y) : `${MONTHS_FULL[i]} ${y}`, came: G.roll.filter((r) => r.days > 0).length, newV: G.guests.filter((v) => v.isNew).length };
+  }
+  const dShort = (d) => { const x = isoDay(d); return x ? `${x.getDate()} ${MONTHS[x.getMonth()]}` : "-"; };
+  function buildGroundReportPdf(y, i) {
+    const C = PDF_C, { jsPDF } = window.jspdf, D = groundReportData(y, i), G = D.G, yv = G.yearView;
+    const doc = new jsPDF({ compress: true, orientation: "portrait", unit: "mm", format: "a4" });
+    const W = 210, H = 297, M = 14;
+    slipWatermark(doc, W, 100, 120);
+    slipHeader(doc, W, M, `Ground report  ·  ${D.label}`);
+    const base = { font: "helvetica", fontSize: 8.1, textColor: C.INK, lineColor: C.LINE, lineWidth: 0.15, cellPadding: { top: 1.0, bottom: 1.0, left: 1.8, right: 1.8 }, fillColor: false };
+    const R = { halign: "right" }, heads = { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold", fontSize: 7.5 }, feet = { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold" };
+    let ty = 41;
+    const room = (need) => { if (ty > H - 18 - need) { doc.addPage(); ty = 18; } };
+    const title = (t, need) => { room(need || 22); doc.setFont("helvetica", "bold"); doc.setFontSize(8.2); doc.setTextColor(...C.GOLDD); doc.text(t.toUpperCase(), M, ty); ty += 2.5; };
+    const para = (t, col, size) => { doc.setFont("helvetica", "normal"); doc.setFontSize(size || 8.3); const ls = doc.splitTextToSize(t, W - 2 * M); room(ls.length * 3.8); doc.setTextColor(...(col || C.INK)); doc.text(ls, M, ty + 3); ty += 3 + ls.length * 3.8 + 2; };
+    const tbl = (head, body, cols, foot, more) => {
+      doc.autoTable({ startY: ty, margin: { left: M, right: M, top: 16, bottom: 18 }, theme: "grid", head: [head], body, foot: foot ? [foot] : undefined, showFoot: "lastPage",
+        styles: base, headStyles: heads, footStyles: feet, columnStyles: cols || {}, ...(more || {}) });
+      ty = doc.lastAutoTable.finalY + 7;
+    };
+    para(G.recs.length ? groundLine(G) : `No ground days recorded for ${D.label}.`, C.INK, 9.2);
+    ty += 1;
+    // at a glance
+    const whyTxt = Object.entries(G.why).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${whyName(k).toLowerCase()} ${n}`).join(", ");
+    const sp = Object.entries(G.sports).sort((a, b) => b[1] - a[1]);
+    const cards = [
+      ["Days open", String(G.openDays), G.soFar ? `of ${G.soFar} day${G.soFar === 1 ? "" : "s"}${G.soFar < G.daysIn ? " so far" : ""}${G.sessions > G.openDays ? ` · ${G.sessions} sessions` : ""}` : "Not started yet"],
+      ["Days closed", String(G.shutDays), whyTxt || "None"],
+      ["Time on the ground", G.mins ? hm(G.mins) : "-", G.avgMin ? `About ${hm(G.avgMin)} a day${G.untimed ? ` · ${G.untimed} without times` : ""}` : "No start and finish times"],
+      ["People a day", String(G.avg), G.best ? `Most: ${G.best.n} on ${dShort(G.best.date)}` : "-"],
+      ["Members who came", `${D.came} of ${G.roll.length}`, "came at least once"],
+      ["Not seen", String(G.notSeen.length), "expected, never came"],
+      ["Visitors", String(G.guests.length), G.guests.length ? `${G.visits} visit${G.visits === 1 ? "" : "s"}${D.newV ? `, ${D.newV} new` : ""}` : "None"],
+      ["Played most", sp.length ? sportName(sp[0][0]) : "-", sp.length ? sp.map(([k, n]) => `${sportName(k)} ${n}`).join(", ") : "Nothing recorded"]];
+    const cw = (W - 2 * M - 9) / 4, ch = 15;
+    cards.forEach(([l, v, s], n) => {
+      const x = M + (n % 4) * (cw + 3), yy = ty + Math.floor(n / 4) * (ch + 2.6);
+      doc.setFillColor(...C.CREAM); doc.roundedRect(x, yy, cw, ch, 1.8, 1.8, "F");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(6.4); doc.setTextColor(...C.GREY); doc.text(l.toUpperCase(), x + 3, yy + 4.3);
+      doc.setFontSize(12); doc.setTextColor(...C.INK); doc.text(fitValue(doc, v, cw - 6, 12, 8, 1).lines[0], x + 3, yy + 9.8);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(6.3); doc.setTextColor(...C.GREY); doc.text(fitValue(doc, s, cw - 6, 6.3, 5.4, 1).lines[0], x + 3, yy + 13.1);
+    });
+    ty += 2 * ch + 2.6 + 7;
+    // the whole year: month by month
+    if (yv) {
+      title("Month by month");
+      const ms = G.months.filter((x) => x.recs.length);
+      tbl(["Month", { content: "Open", styles: R }, { content: "Closed", styles: R }, "Closed because", { content: "Sessions", styles: R }, { content: "Time", styles: R }, { content: "People a day", styles: R }, { content: "Visitors", styles: R }],
+        ms.length ? ms.map((x) => [MONTHS_FULL[x.i], String(x.openDays), x.shutDays ? String(x.shutDays) : "-", Object.entries(x.why).map(([k, n]) => `${whyName(k).toLowerCase()} ${n}`).join(", ") || "-", String(x.sessions), hm(x.mins), x.avg ? String(x.avg) : "-", x.guests.length ? String(x.guests.length) : "-"])
+          : [[{ content: `Nothing recorded in ${y} yet.`, colSpan: 8, styles: { textColor: C.GREY } }]],
+        { 1: R, 2: R, 4: R, 5: R, 6: R, 7: R }, ms.length ? [`${y}`, String(G.openDays), String(G.shutDays), whyTxt || "-", String(G.sessions), hm(G.mins), String(G.avg), String(G.guests.length)].map((v, k) => ({ content: v, styles: [1, 2, 4, 5, 6, 7].includes(k) ? R : {} })) : null);
+    }
+    // every day
+    title(yv ? `Every day · ${y}` : `Every day · ${MONTHS_FULL[i]}`);
+    if (!D.days.length) para("None recorded.", C.GREY);
+    else tbl(["Date", "Ground", "Time", "Played", { content: "Members", styles: R }, "Others who came", { content: "People", styles: R }, "Note"],
+      D.days.map((g) => {
+        const wd = isoDay(g.date).toLocaleDateString("en-GB", { weekday: "short" });
+        return g.open === false ? [`${dShort(g.date)} ${wd}`, "Closed", "", "", "", "", "", `${whyName(g.why)}${g.note ? `: ${g.note}` : ""}`]
+          : [`${dShort(g.date)} ${wd}`, "Open", g.from || g.to ? `${t12(g.from) || "?"} – ${t12(g.to) || "?"}${gMins(g) ? ` (${hm(gMins(g))})` : ""}` : "-", (g.s || []).map(sportName).join(", ") || "-",
+            `${(g.m || []).length}${(g.a || []).length ? ` of ${(g.m || []).length + g.a.length}` : ""}`, (g.g || []).join(", ") || "-", String(gPeople(g)), g.note || ""];
+      }), { 0: { cellWidth: 18 }, 1: { cellWidth: 13 }, 2: { cellWidth: 27 }, 3: { cellWidth: 20 }, 4: { ...R, cellWidth: 16 }, 6: { ...R, cellWidth: 13 } }, null,
+      { didParseCell: (c) => { if (c.section === "body" && c.column.index === 1) { c.cell.styles.fontStyle = "bold"; c.cell.styles.textColor = c.cell.raw === "Closed" ? C.RED : C.GREEN; } } });
+    // the members
+    title(`Members · came and didn't come`);
+    if (!G.roll.length) para("No members recorded yet.", C.GREY);
+    else {
+      tbl(["No.", "Member", { content: "Came", styles: R }, { content: "Didn't come", styles: R }, { content: "Came %", styles: R }, { content: "Last came", styles: R }],
+        G.roll.map((r, n) => [String(n + 1), D.nm(r.m), String(r.days), r.missed ? String(r.missed) : "-", r.days + r.missed ? `${Math.round((r.days / (r.days + r.missed)) * 100)}%` : "-", D.last.has(r.m.id) ? dShort(D.last.get(r.m.id)) : "-"]),
+        { 0: { cellWidth: 10, halign: "center" }, 2: R, 3: R, 4: R, 5: R },
+        ["", "Total", String(G.roll.reduce((t, r) => t + r.days, 0)), String(G.roll.reduce((t, r) => t + r.missed, 0)), "", ""].map((v, k) => ({ content: v, styles: k >= 2 ? R : {} })),
+        { didParseCell: (c) => { if (c.section === "body" && c.column.index === 3 && c.cell.raw !== "-") c.cell.styles.textColor = C.RED; } });
+      ty -= 4.5;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.2); doc.setTextColor(...C.GREY);
+      doc.text(doc.splitTextToSize(`Came = days they came; didn't come = open days they were expected (joined, not inactive) but not ticked.${G.notSeen.length ? ` Not seen: ${G.notSeen.map((m) => D.nm(m)).join(", ")}.` : ""}`, W - 2 * M), M, ty + 2.6);
+      ty += 11;
+    }
+    // visitors
+    title("Others who came (not members)");
+    if (!G.guests.length) para("None.", C.GREY);
+    else {
+      tbl(["Name", { content: yv ? `Days in ${y}` : `Days in ${MONTHS[i]}`, styles: R }, { content: "Visits in all", styles: R }, { content: "First came", styles: R }, ""],
+        G.guests.map((v) => [v.name, String(v.days), String(v.total), v.first ? dShort(v.first) : "-", `${v.isNew ? "New" : ""}${v.total >= 3 ? `${v.isNew ? " · " : ""}could be asked to join` : ""}`]),
+        { 1: R, 2: R, 3: R });
+    }
+    const n = doc.getNumberOfPages(), madeAt = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    for (let p = 1; p <= n; p++) {
+      doc.setPage(p);
+      doc.setDrawColor(...C.LINE); doc.setLineWidth(0.3); doc.line(M, H - 12, W - M, H - 12);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.2); doc.setTextColor(...C.GREY);
+      doc.text(`Pirampady Sports Club  ·  Ground report, ${D.label}  ·  Made ${issuedToday()} at ${madeAt}  ·  App version ${APP_VERSION}`, M, H - 7.5);
+      doc.text(`Page ${p} of ${n}`, W - M, H - 7.5, { align: "right" });
+    }
+    return doc.output("blob");
+  }
+  function groundXlsx(y, i) {
+    const D = groundReportData(y, i), G = D.G, yv = G.yearView, H = (t) => ({ v: t, h: 1 }), B = (v) => ({ v, b: 1 });
+    const whyRows = Object.entries(G.why).sort((a, b) => b[1] - a[1]).map(([k, n]) => [`  closed because: ${whyName(k).toLowerCase()}`, n]);
+    const summary = [[{ v: "Pirampady Sports Club", t: 1 }], [B(`Ground report · ${D.label}`)], [`Made ${issuedToday()} at ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`], [],
+      [H("At a glance"), H("")], ["Days open", G.openDays], ["Sessions", G.sessions], ["Days closed", G.shutDays], ...whyRows, ["Minutes on the ground", G.mins], ["Hours on the ground", +(G.mins / 60).toFixed(2)],
+      ["People a day", G.avg], ["Busiest day", G.best ? `${G.best.date} (${G.best.n} people)` : ""], ["Members who came", D.came], ["Members expected", G.roll.length], ["Members not seen", G.notSeen.length],
+      ["Visitors", G.guests.length], ["Visits by visitors", G.visits], ["New visitors", D.newV], ...Object.entries(G.sports).map(([k, n]) => [`Played: ${sportName(k)} (days)`, n]), [],
+      [G.recs.length ? groundLine(G) : `No ground days recorded for ${D.label}.`]];
+    const days = [[H("Date"), H("Day"), H("Ground"), H("Started"), H("Finished"), H("Minutes"), H("Played"), H("Members came"), H("Members expected"), H("Who came"), H("Didn't come"), H("Others who came"), H("People"), H("Closed because"), H("Note"), H("Recorded by")],
+      ...D.days.map((g) => { const wd = isoDay(g.date).toLocaleDateString("en-GB", { weekday: "short" }); return g.open === false
+        ? [g.date, wd, "Closed", "", "", "", "", "", "", "", "", "", "", whyName(g.why), g.note || "", g.by || ""]
+        : [g.date, wd, "Open", g.from || "", g.to || "", gMins(g) || "", (g.s || []).map(sportName).join(", "), (g.m || []).length, (g.m || []).length + (g.a || []).length, D.names(g.m).join(", "), D.names(g.a).join(", "), (g.g || []).join(", "), gPeople(g), "", g.note || "", g.by || ""]; })];
+    const members = [[H("Member"), H("Came"), H("Didn't come"), H("Came %"), H("Last came")], ...G.roll.map((r) => [D.nm(r.m), r.days, r.missed, r.days + r.missed ? Math.round((r.days / (r.days + r.missed)) * 100) : "", D.last.get(r.m.id) || ""]),
+      [B("Total"), B(G.roll.reduce((t, r) => t + r.days, 0)), B(G.roll.reduce((t, r) => t + r.missed, 0)), "", ""], [], ...(G.notSeen.length ? [[`Not seen: ${G.notSeen.map((m) => D.nm(m)).join(", ")}`]] : [])];
+    const visitors = [[H("Name"), H(yv ? `Days in ${y}` : `Days in ${MONTHS_FULL[i]}`), H("Visits in all"), H("First came"), H("New")], ...G.guests.map((v) => [v.name, v.days, v.total, v.first || "", v.isNew ? "Yes" : ""])];
+    let att;
+    if (!yv) {
+      const openSet = new Set(G.dates), dates = [...new Set(G.recs.map((g) => g.date))].sort();
+      const mark = (id, d) => { if (!openSet.has(d)) return "Closed"; const day = G.open.filter((g) => g.date === d); return day.some((g) => (g.m || []).includes(id)) ? "✓" : day.some((g) => (g.a || []).includes(id)) ? "✗" : ""; };
+      att = [[H("Member"), ...dates.map((d) => H(dShort(d))), H("Came"), H("Didn't come")], ...[...G.roll].sort((a, b) => String(D.nm(a.m)).localeCompare(String(D.nm(b.m)), undefined, { numeric: true })).map((r) => [D.nm(r.m), ...dates.map((d) => mark(r.m.id, d)), r.days, r.missed]),
+        ...G.guests.map((v) => [`${v.name} (visitor)`, ...dates.map((d) => (!openSet.has(d) ? "Closed" : G.open.some((g) => g.date === d && (g.g || []).some((x) => x.toLowerCase() === v.name.toLowerCase())) ? "✓" : "")), v.days, ""]),
+        [], ["✓ came · ✗ didn't come · Closed = ground closed that day · blank = not a member yet, or inactive"]];
+    } else {
+      att = [[H("Member"), ...MONTHS.map((x) => H(`${x} came`)), H("Came"), H("Didn't come")], ...[...G.roll].sort((a, b) => String(D.nm(a.m)).localeCompare(String(D.nm(b.m)), undefined, { numeric: true })).map((r) => [D.nm(r.m), ...G.months.map((x) => { const e = x.roll.find((q) => q.m.id === r.m.id); return e ? e.days : ""; }), r.days, r.missed])];
+    }
+    const sheets = [{ name: "Summary", cols: [40, 18], rows: summary }];
+    if (yv) sheets.push({ name: "Months", cols: [12, 10, 11, 24, 10, 10, 13, 10], rows: [[H("Month"), H("Days open"), H("Days closed"), H("Closed because"), H("Sessions"), H("Minutes"), H("People a day"), H("Visitors")], ...G.months.filter((x) => x.recs.length).map((x) => [MONTHS_FULL[x.i], x.openDays, x.shutDays, Object.entries(x.why).map(([k, n]) => `${whyName(k).toLowerCase()} ${n}`).join(", "), x.sessions, x.mins, x.avg, x.guests.length]), [B("Year"), B(G.openDays), B(G.shutDays), "", B(G.sessions), B(G.mins), B(G.avg), B(G.guests.length)]] });
+    sheets.push({ name: "Days", cols: [12, 6, 8, 9, 9, 9, 16, 13, 16, 40, 40, 24, 8, 16, 30, 14], rows: days }, { name: "Attendance", cols: [26, ...(att[0].length > 3 ? att[0].slice(1, -2).map(() => 9) : []), 8, 12], rows: att },
+      { name: "Members", cols: [26, 8, 12, 9, 12], rows: members }, { name: "Visitors", cols: [24, 14, 12, 12, 7], rows: visitors });
+    return xlsxBlob(sheets);
+  }
+  function shareGround(kind) {
+    const y = S.year, i = grSel(y), base = `Pirampady_SC_ground_report_${i < 0 ? "" : MONTHS[i] + "_"}${y}`;
+    if (kind === "xlsx") { let b; try { b = groundXlsx(y, i); } catch (e) { toast("The Excel file couldn't be made. Try again."); return; } deliverFile(b, `${base}.xlsx`, XLSX_TYPE, true).then((how) => { if (how === "downloaded") toast("Ground report (Excel) saved to your Downloads."); }).catch(() => toast("The Excel file couldn't be shared. Try again.")); return; }
+    if (!pdfReady()) { toast("The PDF maker didn't load. Close and reopen the app."); return; }
+    let blob; try { blob = buildGroundReportPdf(y, i); } catch (e) { toast("The ground report couldn't be made. Try again."); return; }
+    if (sendAs() === "picture") { sharePdf(blob, `${base}.pdf`); return; }
+    deliverFile(blob, `${base}.pdf`, "application/pdf", true).then((how) => { if (how === "downloaded") toast("Ground report saved to your Downloads."); }).catch(() => toast("The ground report couldn't be shared. Try again."));
+  }
+
   /* ---------- ground days (1.20): when the ground was open, for how long, who came; or closed, and why ---------- */
   // ground/<id> = { date, open (false = closed), from, to, s: [sports], m: [member ids], g: [visitor names], why, note, by }
   const SPORTS = [["football", "Football"], ["volleyball", "Volleyball"], ["cricket", "Cricket"], ["badminton", "Badminton"], ["athletics", "Running / fitness"], ["other", "Other"]];
@@ -3857,7 +4005,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const head = `${subHead("Ground days", "When the ground was used, who came and for how long")}
       <div class="rep-bar"><select id="grMonth" aria-label="Month">${MONTHS_FULL.map((x, k) => `<option value="${k}"${k === i ? " selected" : ""}>${x} ${y}</option>`).join("")}<option value="-1"${yv ? " selected" : ""}>Whole year ${y}</option></select>
         <button type="button" class="btn primary" data-act="gr-new"${S.canWrite ? "" : " disabled"}>${icon("plus")}Record a day</button>
-        ${G.open.length ? `<button type="button" class="btn" data-act="gr-pdf">${icon("doc")}Attendance sheet</button>` : ""}</div>`;
+        ${G.recs.length ? `${G.open.length ? `<button type="button" class="btn" data-act="gr-pdf">${icon("doc")}Attendance sheet</button>` : ""}<button type="button" class="btn" data-act="gr-rep">${icon("statement")}Ground report</button><button type="button" class="btn" data-act="gr-xlsx">${icon("table")}Excel</button>` : ""}</div>`;
     const avgMin = G.avgMin;
     const whyTxt = Object.entries(G.why).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${whyName(k).toLowerCase()} ${n}`).join(", ");
     const card = (lbl, v, sub) => `<div class="rcard"><span class="lbl">${lbl}</span><b class="num">${v}</b><small>${sub}</small></div>`;
@@ -3936,7 +4084,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
   function buildAttendancePdf(y, i) {
     const C = PDF_C, { jsPDF } = window.jspdf, G = groundMonth(y, i), yv = G.yearView;
     // a month with up to 12 open days fits an upright page (room for more names); more days, or the year, go sideways
-    const portrait = !yv && G.dates.length <= 12;
+    const openSet = new Set(G.dates), shutOnly = [...new Set(G.shut.map((g) => g.date))].filter((d) => !openSet.has(d));
+    const portrait = !yv && G.dates.length + shutOnly.length <= 12;
     const doc = new jsPDF({ compress: true, orientation: portrait ? "portrait" : "landscape", unit: "mm", format: "a4" });
     const W = portrait ? 210 : 297, H = portrait ? 297 : 210, M = 12, title = yv ? `the year ${y}` : `${MONTHS_FULL[i]} ${y}`;
     slipWatermark(doc, W, portrait ? 100 : 62, portrait ? 120 : 100);
@@ -3957,21 +4106,23 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       return { ...base, minCellHeight: rh, fontSize: rh < 5.4 ? 7.4 : 8, cellPadding: { top: pad, bottom: pad, left: 1.6, right: 1.6 } };
     };
     const lines = (t) => { if (!t) return 0; doc.setFont("helvetica", "normal"); doc.setFontSize(8); return doc.splitTextToSize(t, W - 2 * M).length; };
-    if (!G.open.length) note(`No open days recorded for ${title}.`);
+    const shut = [...G.shut].sort((a, b) => a.date.localeCompare(b.date));
+    const shutTxt = shut.length ? `Closed: ${shut.map((g) => `${dayLabel(g.date)} (${whyName(g.why).toLowerCase()}${g.note ? `: ${g.note}` : ""})`).join("; ")}.` : "";
+    if (!G.open.length) { note(`No open days recorded for ${title}.`); if (!yv) note(shutTxt, C.INK); }
     else if (!yv) {
-      const dates = G.dates, n = dates.length, nameW = portrait ? 58 : 46, dw = Math.min(11, (W - 2 * M - nameW - 34) / n);
-      const shut = [...G.shut].sort((a, b) => a.date.localeCompare(b.date));
-      const shutTxt = shut.length ? `Closed: ${shut.map((g) => `${dayLabel(g.date)} (${whyName(g.why).toLowerCase()}${g.note ? `: ${g.note}` : ""})`).join("; ")}.` : "";
+      // every day recorded: open days, and closed days as grey columns
+      const dates = [...G.dates, ...shutOnly].sort(), closedCol = dates.map((d) => !openSet.has(d)), n = dates.length, nameW = portrait ? 58 : 46, dw = Math.min(11, (W - 2 * M - nameW - 34) / n);
+      const SHUT_FILL = [226, 222, 216];
       const body = [], kind = [];
       for (const r of rows) {
         body.push([aName(r.m), ...dates.map(() => ""), String(r.days), r.missed ? String(r.missed) : "-"]);
-        kind.push(dates.map((d) => { const day = G.open.filter((g) => g.date === d); return day.some((g) => (g.m || []).includes(r.m.id)) ? 1 : day.some((g) => (g.a || []).includes(r.m.id)) ? -1 : 0; }));
+        kind.push(dates.map((d, k) => { if (closedCol[k]) return 2; const day = G.open.filter((g) => g.date === d); return day.some((g) => (g.m || []).includes(r.m.id)) ? 1 : day.some((g) => (g.a || []).includes(r.m.id)) ? -1 : 0; }));
       }
       if (guests.length) {
         body.push([{ content: "Others who came (not members)", colSpan: n + 3, styles: { fontStyle: "bold", fillColor: C.CREAM, textColor: C.BROWN } }]); kind.push(null);
-        for (const v of guests) { body.push([v.name, ...dates.map(() => ""), String(v.days), ""]); kind.push(dates.map((d) => (G.open.some((g) => g.date === d && (g.g || []).some((x) => x.toLowerCase() === v.name.toLowerCase())) ? 1 : 0))); }
+        for (const v of guests) { body.push([v.name, ...dates.map(() => ""), String(v.days), ""]); kind.push(dates.map((d, k) => (closedCol[k] ? 2 : G.open.some((g) => g.date === d && (g.g || []).some((x) => x.toLowerCase() === v.name.toLowerCase())) ? 1 : 0))); }
       }
-      const ppl = dates.map((d) => { const day = G.open.filter((g) => g.date === d); return new Set(day.flatMap((g) => g.m || [])).size + new Set(day.flatMap((g) => (g.g || []).map((x) => x.toLowerCase()))).size; });
+      const ppl = dates.map((d, k) => { if (closedCol[k]) return "-"; const day = G.open.filter((g) => g.date === d); return new Set(day.flatMap((g) => g.m || [])).size + new Set(day.flatMap((g) => (g.g || []).map((x) => x.toLowerCase()))).size; });
       const head = [{ content: "Member", styles: { halign: "left" } }, ...dates.map((d) => { const dd = isoDay(d), wd = dd.toLocaleDateString("en-GB", { weekday: "short" }); return `${dd.getDate()}\n${dw < 8 ? wd.slice(0, 2) : wd}`; }), { content: "Came", styles: R }, { content: "Didn't", styles: R }];
       const st = fit(body.length + 1, 9, H - 20.5 - lines(shutTxt) * 3.6);
       doc.autoTable({ startY: ty, margin: { left: M, right: M, top: 14, bottom: 16 }, theme: "grid", head: [head], body,
@@ -3979,6 +4130,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
         styles: st, headStyles: { fillColor: C.BROWN, textColor: C.CHAMP, fontStyle: "bold", fontSize: 7, halign: "center", cellPadding: { top: 1.1, bottom: 1.1, left: 0.6, right: 0.6 } }, footStyles: { fillColor: C.CREAM, textColor: C.INK, fontStyle: "bold", fontSize: 7.4, halign: "center" },
         columnStyles: { 0: { cellWidth: nameW, halign: "left" }, ...Object.fromEntries(dates.map((_, k) => [k + 1, { cellWidth: dw, halign: "center" }])), [n + 1]: { cellWidth: 15, halign: "right", fontStyle: "bold" }, [n + 2]: { cellWidth: 19, halign: "right" } },
         tableWidth: nameW + dw * n + 34, showFoot: "lastPage",
+        didParseCell: (c) => { const col = c.column.index - 1; if (col >= 0 && col < n && closedCol[col]) { if (c.section === "head") c.cell.styles.fillColor = C.GREY; else if (c.section === "body" && kind[c.row.index]) c.cell.styles.fillColor = SHUT_FILL; } },
         didDrawCell: (c) => {
           if (c.section !== "body") return;
           const k = kind[c.row.index], col = c.column.index - 1;
@@ -3992,7 +4144,10 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
       if (ty > H - 14) { doc.addPage(); ty = 16; }
       drawTick(doc, M + 1.6, ty - 1, 3.2, C.GREEN); cross(M + 30, ty - 1, 1);
       doc.setFont("helvetica", "normal"); doc.setFontSize(7.6); doc.setTextColor(...C.GREY);
-      doc.text("came", M + 4.4, ty); doc.text("didn't come", M + 32.4, ty); doc.text("blank: not a member yet, or inactive, that day", M + 52, ty);
+      doc.text("came", M + 4.4, ty); doc.text("didn't come", M + 32.4, ty);
+      let kx = M + 52;
+      if (shutOnly.length) { doc.setFillColor(...SHUT_FILL); doc.rect(kx, ty - 2.6, 3.4, 3.2, "F"); doc.text("ground closed", kx + 4.6, ty); kx += 28; }
+      doc.text("blank: not a member yet, or inactive, that day", kx, ty);
       ty += 5;
       note(shutTxt, C.INK);
     } else {
@@ -7397,6 +7552,8 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     else if (act === "gr-new") openGround(null);
     else if (act === "gr-open") openGround(b.dataset.id);
     else if (act === "gr-pdf") shareAttendance();
+    else if (act === "gr-rep") shareGround("pdf");
+    else if (act === "gr-xlsx") shareGround("xlsx");
     else if (act === "gr-month") { S.gMonth = +b.dataset.m; const changed = S.view !== "ground"; S.view = "ground"; try { localStorage.setItem("psc.view13", S.view); } catch (e) {} render(); window.scrollTo(0, 0); if (!changed) return; }
     else if (act === "gr-join") { if (!S.canWrite) return; openMembers(); $("newName").value = b.dataset.name || ""; $("newName").focus(); }
     else if (act === "mrep-xlsx") shareMonthReport("xlsx");
@@ -7433,6 +7590,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
     const id = ev.target.id;
     if (id === "mrepMonth") { S.repMonth = +ev.target.value; render(); return; }
     if (id === "grMonth") { S.gMonth = +ev.target.value; render(); return; }
+    if (id === "grRepMonth") { S.gMonth = +ev.target.value; return; }
     if (id === "bMonth") S.bm = ev.target.value === "" ? null : +ev.target.value;
     else if (id === "bStatus") S.bs = ev.target.value;
     else if (id === "bPerson") S.bp = ev.target.value;
@@ -7503,7 +7661,7 @@ textarea[lang="ta"], input[lang="ta"] { font-family: "Barlow", "Noto Sans Tamil"
      Every record carries _u (last change, ms). Deleted records become
      {_deleted: true, _u} so a deletion can travel to the other device.
      ====================================================================== */
-  const APP_VERSION = "1.23.1";
+  const APP_VERSION = "1.24.0";
   const STORE_KEY = "psc.store.v1", BAK_KEY = "psc.lastBackup", CHG_KEY = "psc.lastChange";
   const SYNC_KEY = "psc.sync.v1", DIRTY_KEY = "psc.sync.dirty", BASE_KEY = "psc.syncbase.v1";
   const SEED = {};
